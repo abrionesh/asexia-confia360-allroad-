@@ -2,26 +2,28 @@ import fs from 'fs';
 import path from 'path';
 import {
   buildDiagnosticEvaluation,
-  CaptaGlobalConfig,
+  type CaptaGlobalConfig,
   createDefaultAreaScores,
-  CrmClient,
-  CrmCommunication,
-  CrmDeliverable,
-  CrmOpportunity,
-  CrmProposal,
-  CrmSource,
-  CrmStage,
-  CrmStoreData,
-  DiagnosticTier,
-} from './src/types/confia360';
+  type CrmClient,
+  type CrmCommunication,
+  type CrmDeliverable,
+  type CrmOpportunity,
+  type CrmProposal,
+  type CrmSource,
+  type CrmStage,
+  type CrmStoreData,
+  type CrmTouchpoint,
+  type DiagnosticTier,
+  SOURCE_LABELS,
+} from './src/types/confia360.ts';
 import {
   calculateRoiResults,
-  CompanySizeId,
+  type CompanySizeId,
   createInitialInputsForSector,
-  RoiConfig,
-  RoiSectorId,
-  RoiUserInputs,
-} from './src/types/roi';
+  type RoiConfig,
+  type RoiSectorId,
+  type RoiUserInputs,
+} from './src/types/roi.ts';
 
 const DATA_DIR = path.resolve('data');
 const CRM_STORE_FILE = path.join(DATA_DIR, 'crm-store.json');
@@ -409,9 +411,29 @@ export function loadCrmStore(roiConfig: RoiConfig): CrmStoreData {
       const raw = fs.readFileSync(CRM_STORE_FILE, 'utf-8');
       const parsed = JSON.parse(raw) as Partial<CrmStoreData>;
       if (parsed && Array.isArray(parsed.clients) && Array.isArray(parsed.opportunities)) {
+        const hydratedClients = parsed.clients.map((c) => ({
+          ...c,
+          entryChannel: c.entryChannel || c.primarySource,
+        }));
+        const hydratedOpportunities = parsed.opportunities.map((o) => ({
+          ...o,
+          entryChannel: o.entryChannel || o.source,
+          touchpoints:
+            Array.isArray(o.touchpoints) && o.touchpoints.length > 0
+              ? o.touchpoints
+              : [
+                  {
+                    id: `tp-init-${o.id}`,
+                    channel: o.source,
+                    actionLabel: SOURCE_LABELS[o.source] || 'Registro inicial',
+                    detail: 'Canal de entrada inicial',
+                    createdAt: o.createdAt,
+                  },
+                ],
+        }));
         return {
-          clients: parsed.clients,
-          opportunities: parsed.opportunities,
+          clients: hydratedClients,
+          opportunities: hydratedOpportunities,
           captaGlobalConfig: parsed.captaGlobalConfig || {
             endpointUrl: DEFAULT_CAPTAGLOBAL_URL,
             webhookPath: '/api/opportunities/import',
@@ -463,6 +485,9 @@ export function upsertClientAndOpportunity(
     vipFocusGoal?: string;
     note?: string;
     externalLeadId?: string;
+    actionLabel?: string;
+    actionDetail?: string;
+    initialOnly?: boolean;
     deliverable?: Omit<CrmDeliverable, 'id' | 'generatedAt'>;
     proposal?: Omit<CrmProposal, 'id' | 'createdAt'>;
   }
@@ -495,6 +520,7 @@ export function upsertClientAndOpportunity(
       phone: payload.phone.trim(),
       email: payload.email.trim(),
       primarySource: payload.source,
+      entryChannel: payload.source,
       createdAt: now,
       updatedAt: now,
     };
@@ -508,6 +534,7 @@ export function upsertClientAndOpportunity(
     if (payload.postalCode?.trim()) client.postalCode = payload.postalCode.trim();
     if (payload.phone?.trim()) client.phone = payload.phone.trim();
     if (payload.email?.trim()) client.email = payload.email.trim();
+    if (!client.entryChannel) client.entryChannel = client.primarySource;
     client.updatedAt = now;
   }
 
@@ -536,12 +563,13 @@ export function upsertClientAndOpportunity(
     opportunity?.diagnosticTier ||
     (payload.areaScores ? 'base' : 'base');
 
-  const effectiveAreaScores =
-    payload.areaScores ||
-    opportunity?.diagnosticResult?.areaScores ||
-    (payload.source === 'diagnostico-confia360' || payload.diagnosticTier
-      ? createDefaultAreaScores(sectorId)
-      : undefined);
+  const effectiveAreaScores = payload.initialOnly
+    ? undefined
+    : payload.areaScores ||
+      opportunity?.diagnosticResult?.areaScores ||
+      (payload.source === 'diagnostico-confia360' || payload.diagnosticTier
+        ? createDefaultAreaScores(sectorId)
+        : undefined);
 
   const diagnosticResult = effectiveAreaScores
     ? buildDiagnosticEvaluation({
@@ -555,13 +583,29 @@ export function upsertClientAndOpportunity(
       })
     : opportunity?.diagnosticResult;
 
-  const initialStage: CrmStage = payload.proposal
+  const initialStage: CrmStage = payload.initialOnly
+    ? 'nuevo'
+    : payload.proposal
     ? 'propuesta'
     : diagnosticResult
     ? 'diagnostico'
     : payload.roiInputs
     ? 'roi-enviado'
     : 'nuevo';
+
+  const resolvedActionLabel =
+    payload.actionLabel ||
+    (payload.initialOnly
+      ? `Alta inicial (${SOURCE_LABELS[payload.source] || payload.source})`
+      : SOURCE_LABELS[payload.source] || 'Interacción Web');
+
+  const newTouchpoint: CrmTouchpoint = {
+    id: `tp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+    channel: payload.source,
+    actionLabel: resolvedActionLabel,
+    detail: payload.actionDetail || payload.note,
+    createdAt: now,
+  };
 
   const newComms: CrmCommunication[] = [];
   if (payload.note) {
@@ -579,7 +623,8 @@ export function upsertClientAndOpportunity(
       id: `opp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
       clientId: client.id,
       title: `${sectorDefaults.shortName} · ${client.companyName}`,
-      source: payload.source,
+      source: client.entryChannel || payload.source,
+      entryChannel: client.entryChannel || payload.source,
       stage: initialStage,
       diagnosticTier,
       assignedOwner: 'Consultoría Asexia',
@@ -591,6 +636,7 @@ export function upsertClientAndOpportunity(
         updatedAt: now,
       },
       diagnosticResult,
+      touchpoints: [newTouchpoint],
       deliverables: payload.deliverable
         ? [
             {
@@ -614,7 +660,9 @@ export function upsertClientAndOpportunity(
           id: `com-init-${Date.now().toString(36)}`,
           type: payload.source === 'captaglobal' ? 'sync' : 'nota',
           direction: 'entrante',
-          summary: `Oportunidad registrada desde ${payload.source} (${client.postalCode || 'sin CP'}).`,
+          summary: `Ficha iniciada desde ${SOURCE_LABELS[payload.source] || payload.source} (${
+            client.postalCode || 'sin CP'
+          }).`,
           createdAt: now,
         },
         ...newComms,
@@ -637,6 +685,7 @@ export function upsertClientAndOpportunity(
     store.opportunities.unshift(opportunity);
   } else {
     opportunity.title = `${sectorDefaults.shortName} · ${client.companyName}`;
+    if (!opportunity.entryChannel) opportunity.entryChannel = opportunity.source;
     opportunity.diagnosticTier = diagnosticTier;
     opportunity.estimatedAnnualValue = roiResults.annualNetBenefit;
     if (payload.roiInputs || !opportunity.roiSimulation) {
@@ -649,9 +698,36 @@ export function upsertClientAndOpportunity(
     if (diagnosticResult) {
       opportunity.diagnosticResult = diagnosticResult;
     }
-    if (opportunity.stage === 'nuevo' && initialStage !== 'nuevo') {
+
+    // Advance CRM stage logically without regressing more advanced stages
+    const stageRank: Record<CrmStage, number> = {
+      nuevo: 0,
+      'roi-enviado': 1,
+      diagnostico: 2,
+      propuesta: 3,
+      seguimiento: 4,
+      ganada: 5,
+      perdida: 5,
+    };
+    if (!payload.initialOnly && stageRank[initialStage] > stageRank[opportunity.stage]) {
       opportunity.stage = initialStage;
     }
+
+    // Accumulate cross-channel touchpoint cleanly (coalesce rapid repeats within 10s)
+    const existingTouchpoints = Array.isArray(opportunity.touchpoints) ? opportunity.touchpoints : [];
+    const latest = existingTouchpoints[0];
+    const isRapidRepeat =
+      latest &&
+      latest.channel === newTouchpoint.channel &&
+      latest.actionLabel === newTouchpoint.actionLabel &&
+      Math.abs(new Date(now).getTime() - new Date(latest.createdAt).getTime()) < 10_000;
+    if (isRapidRepeat && latest) {
+      latest.detail = newTouchpoint.detail || latest.detail;
+      latest.createdAt = now;
+    } else {
+      opportunity.touchpoints = [newTouchpoint, ...existingTouchpoints];
+    }
+
     if (payload.deliverable) {
       opportunity.deliverables.unshift({
         ...payload.deliverable,

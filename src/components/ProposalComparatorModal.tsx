@@ -2,13 +2,21 @@ import React, { useState, useEffect } from 'react';
 import { X, CheckCircle2, Scale, Send } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useTheme } from '../context/ThemeContext';
+import { CrmClient, CrmOpportunity, LeadProfile } from '../types/confia360';
+
+export interface ProposalSubmittedPayload {
+  crmClient?: CrmClient;
+  crmOpportunity?: CrmOpportunity;
+  profileUpdate: Partial<LeadProfile>;
+}
 
 interface ProposalComparatorModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialServices?: string;
   initialNotes?: string;
-  onProposalSubmitted?: () => void;
+  initialProfile?: LeadProfile;
+  onProposalSubmitted?: (payload: ProposalSubmittedPayload) => void;
 }
 
 export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = ({
@@ -16,6 +24,7 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
   onClose,
   initialServices = '',
   initialNotes = '',
+  initialProfile,
   onProposalSubmitted,
 }) => {
   const { isDark } = useTheme();
@@ -35,15 +44,17 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
   useEffect(() => {
     if (isOpen) {
       setSubmitted(false);
-      if (initialServices || initialNotes) {
-        setFormData((prev) => ({
-          ...prev,
-          servicesIncluded: initialServices || prev.servicesIncluded,
-          additionalNotes: initialNotes || prev.additionalNotes,
-        }));
-      }
+      setFormData((prev) => ({
+        ...prev,
+        name: initialProfile?.name || prev.name,
+        phone: initialProfile?.phone || prev.phone,
+        email: initialProfile?.email || prev.email,
+        company: initialProfile?.companyName || prev.company,
+        servicesIncluded: initialServices || prev.servicesIncluded,
+        additionalNotes: initialNotes || prev.additionalNotes,
+      }));
     }
-  }, [isOpen, initialServices, initialNotes]);
+  }, [isOpen, initialServices, initialNotes, initialProfile]);
 
   if (!isOpen) return null;
 
@@ -59,6 +70,7 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
       });
 
       if (res.ok) {
+        const data = await res.json();
         setSubmitted(true);
         confetti({
           particleCount: 70,
@@ -66,7 +78,18 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
           origin: { y: 0.6 },
           colors: ['#0284C7', '#10B981', '#84CC16'],
         });
-        if (onProposalSubmitted) onProposalSubmitted();
+        if (onProposalSubmitted) {
+          onProposalSubmitted({
+            crmClient: data?.crmClient,
+            crmOpportunity: data?.crmOpportunity,
+            profileUpdate: {
+              name: formData.name,
+              phone: formData.phone,
+              email: formData.email,
+              companyName: formData.company,
+            },
+          });
+        }
       }
     } catch (err) {
       console.error(err);
@@ -77,17 +100,19 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4 backdrop-blur-md animate-in fade-in duration-200">
       <div
-        className={`relative w-full max-w-lg rounded-3xl border p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto transition-colors duration-300 ${
+        className={`relative w-full max-w-lg rounded-3xl border p-4 sm:p-7 shadow-2xl max-h-[90dvh] overflow-y-auto transition-colors duration-300 ${
           isDark
             ? 'bg-[#001428] border-[#0284C7]/30 text-slate-100 shadow-[0_15px_50px_rgba(0,10,30,0.8)]'
             : 'bg-white border-slate-200 text-slate-900 shadow-2xl'
         }`}
       >
         <button
+          type="button"
           onClick={onClose}
-          className={`absolute top-5 right-5 p-1.5 rounded-full transition cursor-pointer ${
+          aria-label="Cerrar comparador"
+          className={`min-h-[40px] min-w-[40px] flex items-center justify-center absolute top-4 right-4 sm:top-5 sm:right-5 p-1.5 rounded-full transition cursor-pointer ${
             isDark ? 'text-slate-400 hover:text-white hover:bg-[#002855]' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
           }`}
         >
@@ -96,15 +121,15 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
 
         {!submitted ? (
           <div>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 via-sky-600 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-emerald-500/25">
-                <Scale className="w-6 h-6" />
+            <div className="flex items-center gap-3 mb-4 pr-8">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-blue-600 via-sky-600 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-emerald-500/25 shrink-0">
+                <Scale className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                  NOVEDAD · COMPARADOR ASEXIA
-                </span>
-                <h3 className={`text-xl font-black mt-1 ${isDark ? 'text-white' : 'text-[#001E3D]'}`}>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-500">
+                  Comparador Asexia · Auditoría independiente
+                </div>
+                <h3 className={`text-lg sm:text-xl font-black mt-0.5 ${isDark ? 'text-white' : 'text-[#001E3D]'}`}>
                   Compara tu propuesta antes de decidir
                 </h3>
               </div>
@@ -117,7 +142,7 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
 
             {/* Benefit items */}
             <div
-              className={`grid grid-cols-2 gap-2 mb-5 text-[11px] p-3 rounded-2xl border ${
+              className={`grid grid-cols-1 sm:grid-cols-2 gap-2 mb-5 text-[11px] p-3 rounded-2xl border ${
                 isDark
                   ? 'bg-[#001E3D] border-[#0284C7]/20 text-slate-300'
                   : 'bg-slate-50 border-slate-200 text-slate-700'
@@ -153,7 +178,7 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
                     placeholder="Ej. Roberto Sánchez"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className={`w-full px-3 py-2 rounded-xl border focus:outline-none focus:border-blue-500 ${
+                    className={`w-full min-h-[44px] px-3 py-2 rounded-xl border text-base sm:text-xs focus:outline-none focus:border-blue-500 ${
                       isDark
                         ? 'bg-[#001E3D] border-[#0284C7]/30 text-white placeholder:text-slate-400'
                         : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
@@ -170,7 +195,7 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
                     placeholder="Ej. 609 735 753"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className={`w-full px-3 py-2 rounded-xl border focus:outline-none focus:border-blue-500 ${
+                    className={`w-full min-h-[44px] px-3 py-2 rounded-xl border text-base sm:text-xs focus:outline-none focus:border-blue-500 ${
                       isDark
                         ? 'bg-[#001E3D] border-[#0284C7]/30 text-white placeholder:text-slate-400'
                         : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
@@ -190,7 +215,7 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
                     placeholder="roberto@miempresa.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className={`w-full px-3 py-2 rounded-xl border focus:outline-none focus:border-blue-500 ${
+                    className={`w-full min-h-[44px] px-3 py-2 rounded-xl border text-base sm:text-xs focus:outline-none focus:border-blue-500 ${
                       isDark
                         ? 'bg-[#001E3D] border-[#0284C7]/30 text-white placeholder:text-slate-400'
                         : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
@@ -206,7 +231,7 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
                     placeholder="Ej. Sánchez & Asociados"
                     value={formData.company}
                     onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                    className={`w-full px-3 py-2 rounded-xl border focus:outline-none focus:border-blue-500 ${
+                    className={`w-full min-h-[44px] px-3 py-2 rounded-xl border text-base sm:text-xs focus:outline-none focus:border-blue-500 ${
                       isDark
                         ? 'bg-[#001E3D] border-[#0284C7]/30 text-white placeholder:text-slate-400'
                         : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
@@ -224,7 +249,7 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
                   placeholder="Ej. 1.800€ + IVA o 150€/mes..."
                   value={formData.competitorQuote}
                   onChange={(e) => setFormData({ ...formData, competitorQuote: e.target.value })}
-                  className={`w-full px-3 py-2 rounded-xl border focus:outline-none focus:border-blue-500 ${
+                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl border text-base sm:text-xs focus:outline-none focus:border-blue-500 ${
                     isDark
                       ? 'bg-[#001E3D] border-[#0284C7]/30 text-white placeholder:text-slate-400'
                       : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
@@ -241,7 +266,7 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
                   placeholder="Ej. Diseño web WordPress, mantenimiento mensual, sin automatizaciones ni IA..."
                   value={formData.servicesIncluded}
                   onChange={(e) => setFormData({ ...formData, servicesIncluded: e.target.value })}
-                  className={`w-full px-3 py-2 rounded-xl border focus:outline-none focus:border-blue-500 ${
+                  className={`w-full px-3 py-2 rounded-xl border text-base sm:text-xs focus:outline-none focus:border-blue-500 ${
                     isDark
                       ? 'bg-[#001E3D] border-[#0284C7]/30 text-white placeholder:text-slate-400'
                       : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
@@ -258,7 +283,7 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
                   placeholder="Detalles de la empresa proveedora, plazos, condiciones..."
                   value={formData.additionalNotes}
                   onChange={(e) => setFormData({ ...formData, additionalNotes: e.target.value })}
-                  className={`w-full px-3 py-2 rounded-xl border focus:outline-none focus:border-blue-500 ${
+                  className={`w-full px-3 py-2 rounded-xl border text-base sm:text-xs focus:outline-none focus:border-blue-500 ${
                     isDark
                       ? 'bg-[#001E3D] border-[#0284C7]/30 text-white placeholder:text-slate-400'
                       : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
@@ -270,7 +295,7 @@ export const ProposalComparatorModal: React.FC<ProposalComparatorModalProps> = (
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-emerald-500/25 transition cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto min-h-[48px] px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 transition cursor-pointer disabled:opacity-50"
                 >
                   <Send className="w-4 h-4" />
                   <span>{loading ? 'Analizando...' : 'Enviar para contrastar oferta →'}</span>

@@ -53,6 +53,16 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
   const [activeSector, setActiveSector] = useState<SectorKey>('servicios');
   const [tickerIndex, setTickerIndex] = useState<number>(0);
   const [isAutoRotating, setIsAutoRotating] = useState<boolean>(true);
+  const [isDesktop3D, setIsDesktop3D] = useState<boolean>(
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+
+  useEffect(() => {
+    const checkViewport = () => setIsDesktop3D(window.innerWidth >= 1024);
+    checkViewport();
+    window.addEventListener('resize', checkViewport);
+    return () => window.removeEventListener('resize', checkViewport);
+  }, []);
 
   // Sector-specific dashboard data
   const sectorConfigs = {
@@ -140,12 +150,12 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
     return () => clearInterval(timer);
   }, [current.activity.length]);
 
-  // Subtle continuous 3D floating wobble when not hovered
+  // Subtle continuous 3D floating wobble on desktop when not hovered
   useEffect(() => {
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!isAutoRotating || isHovered || reduced) return;
+    if (!isDesktop3D || !isAutoRotating || isHovered || reduced) return;
     let frame = 0;
     const interval = setInterval(() => {
       frame += 0.025;
@@ -159,10 +169,10 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
       });
     }, 40);
     return () => clearInterval(interval);
-  }, [isAutoRotating, isHovered]);
+  }, [isDesktop3D, isAutoRotating, isHovered]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!containerRef.current) return;
+    if (!containerRef.current || !isDesktop3D) return;
     const rect = containerRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left - rect.width / 2;
     const y = e.clientY - rect.top - rect.height / 2;
@@ -200,18 +210,18 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
       onMouseEnter={() => setIsHovered(true)}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative w-full max-w-2xl mx-auto perspective-1200 py-2 select-none"
+      className={`relative w-full max-w-2xl min-w-0 mx-auto ${isDesktop3D ? 'perspective-1200' : ''} py-1 sm:py-2 select-none`}
     >
       {/* Visual Controls Bar */}
       <div
-        className={`flex flex-wrap items-center justify-between gap-2 mb-3 px-3.5 py-2 rounded-2xl backdrop-blur-xl border text-xs shadow-lg transition-colors ${
+        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5 sm:mb-3 px-2.5 sm:px-3 py-2 rounded-2xl backdrop-blur-xl border text-xs shadow-lg transition-colors min-w-0 w-full ${
           isDark
             ? 'bg-[#001E3D]/90 border-[#0284C7]/25 text-white'
             : 'bg-white/95 border-slate-200 text-slate-800 shadow-md'
         }`}
       >
-        {/* Sector Tabs Switcher */}
-        <div className="flex flex-wrap items-center gap-1">
+        {/* Sector Tabs Switcher (single horizontal strip on mobile) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
           {(Object.keys(sectorConfigs) as SectorKey[]).map((secKey) => {
             const sec = sectorConfigs[secKey];
             const SecIcon = sec.icon;
@@ -219,28 +229,30 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
             return (
               <button
                 key={secKey}
+                type="button"
                 onClick={() => setActiveSector(secKey)}
-                className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                   isSelected
-                    ? 'bg-gradient-to-r from-blue-600 to-emerald-500 text-white shadow-sm scale-[1.02]'
+                    ? 'bg-gradient-to-r from-blue-600 to-emerald-500 text-white shadow-sm'
                     : isDark
                     ? 'text-slate-300 hover:text-white hover:bg-[#002855]'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
-                <SecIcon className="w-3 h-3" />
+                <SecIcon className="w-3.5 h-3.5 shrink-0" />
                 <span>{sec.short}</span>
               </button>
             );
           })}
         </div>
 
-        {/* View mode toggle: Unified vs Exploded 3D Layers */}
-        <div className="flex items-center gap-2">
+        {/* View mode toggle: Unified vs Exploded Layers */}
+        <div className="flex items-center justify-end gap-2 shrink-0">
           <button
+            type="button"
             onClick={() => setIsExploded(!isExploded)}
-            title="Separar capas en 3D para ver arquitectura interior"
-            className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 border transition cursor-pointer ${
+            title="Ver conexión entre WhatsApp móvil y Panel Asexia"
+            className={`min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 border transition cursor-pointer ${
               isExploded
                 ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40 shadow-sm'
                 : isDark
@@ -248,48 +260,55 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
                 : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
             }`}
           >
-            <Layers className="w-3 h-3 text-emerald-400" />
-            <span>{isExploded ? 'Vista Compacta' : 'Ver Capas 3D'}</span>
+            <Layers className="w-3.5 h-3.5 text-emerald-400" />
+            <span>{isExploded ? 'Ocultar flujo' : isDesktop3D ? 'Ver Capas 3D' : 'Ver App WhatsApp'}</span>
           </button>
 
-          <button
-            onClick={() => setIsAutoRotating(!isAutoRotating)}
-            title={isAutoRotating ? 'Pausar movimiento' : 'Activar movimiento orgánico'}
-            className={`p-1.5 rounded-xl border text-[10px] transition cursor-pointer ${
-              isAutoRotating
-                ? 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10'
-                : 'text-slate-400 border-slate-700'
-            }`}
-          >
-            <Activity className={`w-3.5 h-3.5 ${isAutoRotating ? 'animate-pulse' : ''}`} />
-          </button>
+          {isDesktop3D && (
+            <button
+              type="button"
+              onClick={() => setIsAutoRotating(!isAutoRotating)}
+              title={isAutoRotating ? 'Pausar movimiento 3D' : 'Activar movimiento 3D'}
+              className={`p-1.5 rounded-xl border text-[10px] transition cursor-pointer ${
+                isAutoRotating
+                  ? 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10'
+                  : 'text-slate-400 border-slate-700'
+              }`}
+            >
+              <Activity className="w-3.5 h-3.5" />
+            </button>
+          )}
 
           {onToggleDemoMode && (
             <button
               type="button"
               onClick={onToggleDemoMode}
               title="Probar flujo de reserva simplificado sin registro"
-              className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-500 border border-emerald-500/30 flex items-center gap-1 transition cursor-pointer"
+              className="min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-500 border border-emerald-500/30 flex items-center gap-1 transition cursor-pointer"
             >
-              <Zap className="w-3 h-3" />
+              <Zap className="w-3.5 h-3.5" />
               <span>Demo</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* 3D Scene Preserving 3D Space */}
+      {/* 3D Scene on desktop, flat crisp stack on mobile/tablet */}
       <div
-        style={{
-          transform: `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`,
-          transformStyle: 'preserve-3d',
-          transition: isHovered ? 'transform 0.1s ease-out' : 'transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1)',
-        }}
-        className="relative will-change-transform pt-4 pb-2"
+        style={
+          isDesktop3D
+            ? {
+                transform: `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`,
+                transformStyle: 'preserve-3d',
+                transition: isHovered ? 'transform 0.1s ease-out' : 'transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1)',
+              }
+            : undefined
+        }
+        className={`relative min-w-0 w-full ${isDesktop3D ? 'will-change-transform' : ''} pt-0.5 sm:pt-4 pb-2`}
       >
         {/* Dynamic Atmospheric Backlight Glow */}
         <div
-          className={`absolute -inset-4 rounded-3xl blur-3xl -z-20 transition-opacity duration-500 pointer-events-none ${
+          className={`hidden sm:block absolute -inset-4 rounded-3xl blur-3xl -z-20 transition-opacity duration-500 pointer-events-none ${
             isDark
               ? 'bg-gradient-to-tr from-blue-600/20 via-sky-500/15 to-emerald-500/20 opacity-80'
               : 'bg-gradient-to-tr from-blue-400/15 via-emerald-300/15 to-sky-400/10 opacity-70'
@@ -298,17 +317,20 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
 
         {/* ========================================================
             CAPA POSTERIOR (Background Systems & Mobile App Layer)
-            At translateZ(-25px) / translateZ(-65px in exploded mode)
            ======================================================== */}
         <div
-          style={{
-            transform: isExploded
-              ? 'translateZ(-86px) scale(0.91) translateY(-18px)'
-              : 'translateZ(-32px) scale(0.95) translateY(-6px)',
-            transformStyle: 'preserve-3d',
-            transition: 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease',
-          }}
-          className="relative mb-[-44px] sm:mb-[-130px] z-0 pointer-events-auto"
+          style={
+            isDesktop3D
+              ? {
+                  transform: isExploded
+                    ? 'translateZ(-86px) scale(0.91) translateY(-18px)'
+                    : 'translateZ(-32px) scale(0.95) translateY(-6px)',
+                  transformStyle: 'preserve-3d',
+                  transition: 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease',
+                }
+              : undefined
+          }
+          className={`${isExploded ? 'block mb-3' : 'hidden sm:block'} relative sm:mb-[-130px] z-0 pointer-events-auto`}
         >
           {/* Depth Label visible in Exploded Mode */}
           {isExploded && (
@@ -333,7 +355,7 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
             >
               {/* Phone Speaker & Camera Island */}
               <div className="flex items-center justify-between px-2 pb-2 border-b border-slate-800/80 mb-2 text-[10px]">
-                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                 <div className="h-3 w-16 bg-slate-800 rounded-full mx-auto" />
                 <span className="text-[9px] font-mono text-slate-400">9:41</span>
               </div>
@@ -347,7 +369,6 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
                   <div className="min-w-0 flex-1">
                     <div className="text-[11px] font-bold truncate">WhatsApp Negocio</div>
                     <div className="text-[9px] text-emerald-400 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-ping" />
                       <span>{current.phoneBadge}</span>
                     </div>
                   </div>
@@ -448,23 +469,26 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
 
         {/* ========================================================
             CAPA SUPERIOR (Foreground: Modern SaaS Business Dashboard)
-            At translateZ(35px) / translateZ(75px in exploded mode)
            ======================================================== */}
         <div
-          style={{
-            transform: isExploded
-              ? 'translateZ(88px) translateY(12px)'
-              : 'translateZ(42px)',
-            transformStyle: 'preserve-3d',
-            boxShadow: isDark
-              ? `${-rotateY * 1.4}px ${22 + rotateX}px 55px rgba(0, 10, 30, 0.82)`
-              : `${-rotateY * 1.1}px ${18 + rotateX}px 44px rgba(15, 23, 42, 0.16)`,
-            transition: 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease',
-          }}
-          className={`relative z-10 overflow-hidden rounded-3xl border p-3.5 sm:p-6 backdrop-blur-2xl animate-float-slow transition-colors duration-300 ${
+          style={
+            isDesktop3D
+              ? {
+                  transform: isExploded
+                    ? 'translateZ(88px) translateY(12px)'
+                    : 'translateZ(42px)',
+                  transformStyle: 'preserve-3d',
+                  boxShadow: isDark
+                    ? `${-rotateY * 1.4}px ${22 + rotateX}px 55px rgba(0, 10, 30, 0.82)`
+                    : `${-rotateY * 1.1}px ${18 + rotateX}px 44px rgba(15, 23, 42, 0.16)`,
+                  transition: 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease',
+                }
+              : undefined
+          }
+          className={`relative z-10 min-w-0 w-full overflow-hidden rounded-3xl border p-3.5 sm:p-6 backdrop-blur-2xl sm:animate-float-slow transition-colors duration-300 ${
             isDark
               ? 'bg-[#001E3D]/95 border-[#0284C7]/35 text-white'
-              : 'bg-white/95 border-slate-200 text-slate-900'
+              : 'bg-white/95 border-slate-200 text-slate-900 shadow-lg'
           }`}
         >
           {/* Dynamic Pointer Specular Glass Sheen */}
@@ -512,67 +536,86 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
               </div>
             </div>
 
-            {/* Live Status Pill with Radar Pulse */}
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <div className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[10px] font-bold text-emerald-500">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                <span className="hidden xs:inline sm:inline">Sistema Activo 24/7</span>
-                <span className="xs:hidden sm:hidden">Activo 24/7</span>
-              </div>
+            {/* Status Label */}
+            <div className="flex items-center gap-1.5 flex-shrink-0 text-[11px] font-bold text-emerald-500">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Sistema Activo 24/7</span>
+              <span className="sm:hidden">24/7 Activo</span>
             </div>
           </div>
 
-          {/* 3 Live KPI Cards */}
-          <div className="grid grid-cols-3 gap-1.5 sm:gap-3 mb-3.5 sm:mb-4">
+          {/* 3 Live KPI Cards (clean vertical rhythm on phones, 3-col on tablet/desktop) */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-3.5 sm:mb-4">
             <div
-              className={`p-2 sm:p-3 rounded-2xl border transition-all ${
+              className={`p-3 rounded-2xl border transition-all flex sm:block items-center justify-between gap-3 ${
                 isDark ? 'bg-[#001428]/80 border-[#0284C7]/20' : 'bg-slate-50 border-slate-200'
               }`}
             >
-              <div className={`flex items-center justify-between text-[9px] sm:text-[10px] mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                <span className="truncate">{current.kpi1.label}</span>
-                <TrendingUp className="w-3 h-3 text-emerald-500 flex-shrink-0" />
+              <div className="min-w-0">
+                <div className={`flex items-center gap-1.5 text-[11px] sm:text-[10px] sm:mb-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                  <TrendingUp className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                  <span className="truncate">{current.kpi1.label}</span>
+                </div>
+                <span className="text-[11px] font-semibold text-emerald-500 sm:hidden">
+                  {current.kpi1.change}
+                </span>
               </div>
-              <div className="text-sm sm:text-xl font-black text-emerald-500 tracking-tight">
-                {current.kpi1.value}
+              <div className="text-right sm:text-left shrink-0">
+                <div className="text-lg sm:text-xl font-black font-mono tabular-nums text-emerald-500 tracking-tight">
+                  {current.kpi1.value}
+                </div>
+                <span className="hidden sm:inline-block text-[10px] font-semibold text-emerald-500 mt-0.5">
+                  {current.kpi1.change}
+                </span>
               </div>
-              <span className="text-[9px] font-semibold text-emerald-500 bg-emerald-500/10 px-1.5 py-0.2 rounded-full inline-block mt-0.5">
-                {current.kpi1.change}
-              </span>
             </div>
 
             <div
-              className={`p-2 sm:p-3 rounded-2xl border transition-all ${
+              className={`p-3 rounded-2xl border transition-all flex sm:block items-center justify-between gap-3 ${
                 isDark ? 'bg-[#001428]/80 border-[#0284C7]/20' : 'bg-slate-50 border-slate-200'
               }`}
             >
-              <div className={`flex items-center justify-between text-[9px] sm:text-[10px] mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                <span className="truncate">{current.kpi2.label}</span>
-                <Clock className="w-3 h-3 text-blue-500 flex-shrink-0" />
+              <div className="min-w-0">
+                <div className={`flex items-center gap-1.5 text-[11px] sm:text-[10px] sm:mb-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                  <Clock className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
+                  <span className="truncate">{current.kpi2.label}</span>
+                </div>
+                <span className="text-[11px] font-semibold text-blue-500 sm:hidden">
+                  {current.kpi2.change}
+                </span>
               </div>
-              <div className="text-sm sm:text-xl font-black text-blue-500 tracking-tight">
-                {current.kpi2.value}
+              <div className="text-right sm:text-left shrink-0">
+                <div className="text-lg sm:text-xl font-black font-mono tabular-nums text-blue-500 tracking-tight">
+                  {current.kpi2.value}
+                </div>
+                <span className="hidden sm:inline-block text-[10px] font-semibold text-blue-500 mt-0.5">
+                  {current.kpi2.change}
+                </span>
               </div>
-              <span className="text-[9px] font-semibold text-blue-500 bg-blue-500/10 px-1.5 py-0.2 rounded-full inline-block mt-0.5">
-                {current.kpi2.change}
-              </span>
             </div>
 
             <div
-              className={`p-2 sm:p-3 rounded-2xl border transition-all ${
+              className={`p-3 rounded-2xl border transition-all flex sm:block items-center justify-between gap-3 ${
                 isDark ? 'bg-[#001428]/80 border-[#0284C7]/20' : 'bg-slate-50 border-slate-200'
               }`}
             >
-              <div className={`flex items-center justify-between text-[9px] sm:text-[10px] mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                <span className="truncate">{current.kpi3.label}</span>
-                <ShieldCheck className="w-3 h-3 text-teal-500 flex-shrink-0" />
+              <div className="min-w-0">
+                <div className={`flex items-center gap-1.5 text-[11px] sm:text-[10px] sm:mb-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                  <ShieldCheck className="w-3.5 h-3.5 text-teal-500 flex-shrink-0" />
+                  <span className="truncate">{current.kpi3.label}</span>
+                </div>
+                <span className="text-[11px] font-semibold text-teal-500 sm:hidden">
+                  {current.kpi3.change}
+                </span>
               </div>
-              <div className="text-sm sm:text-xl font-black text-teal-500 tracking-tight">
-                {current.kpi3.value}
+              <div className="text-right sm:text-left shrink-0">
+                <div className="text-lg sm:text-xl font-black font-mono tabular-nums text-teal-500 tracking-tight">
+                  {current.kpi3.value}
+                </div>
+                <span className="hidden sm:inline-block text-[10px] font-semibold text-teal-500 mt-0.5">
+                  {current.kpi3.change}
+                </span>
               </div>
-              <span className="text-[9px] font-semibold text-teal-500 bg-teal-500/10 px-1.5 py-0.2 rounded-full inline-block mt-0.5">
-                {current.kpi3.change}
-              </span>
             </div>
           </div>
 
@@ -644,9 +687,8 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
                 ))}
               </svg>
 
-              {/* Pulsing Target Dot on the last point */}
+              {/* Target Dot on the last point */}
               <div className="absolute right-0 top-[2px] transform translate-x-1/2 -translate-y-1/2">
-                <span className="w-3 h-3 rounded-full bg-emerald-400 absolute animate-ping opacity-75" />
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 relative block border border-white" />
               </div>
             </div>
@@ -659,7 +701,7 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
               <span>Jue</span>
               <span>Vie</span>
               <span>Sáb</span>
-              <span className="text-emerald-400 font-bold">Hoy (En Vivo)</span>
+              <span className="text-emerald-400 font-bold">Hoy</span>
             </div>
           </div>
 
@@ -670,13 +712,13 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
             }`}
           >
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
+              <Zap className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
               <span className="font-semibold truncate text-[11px]">
                 {current.activity[tickerIndex]}
               </span>
             </div>
             <span className="text-[10px] text-slate-400 whitespace-nowrap flex-shrink-0">
-              hace un instante
+              Reciente
             </span>
           </div>
 
@@ -688,8 +730,9 @@ export const LayeredDashboardHeroShowcase: React.FC<LayeredDashboardHeroShowcase
             </div>
 
             <button
+              type="button"
               onClick={() => onOpenBooking(`Sector: ${current.name}`)}
-              className="px-3.5 py-2 sm:py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 transition cursor-pointer"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 transition cursor-pointer"
             >
               <span>Pedir diagnóstico</span>
               <ArrowRight className="w-3.5 h-3.5" />

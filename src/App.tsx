@@ -26,7 +26,8 @@ import {
   HelpCircle,
   User,
   Sparkles,
-  Play
+  Play,
+  Compass
 } from 'lucide-react';
 
 import { ThemeProvider, useTheme } from './context/ThemeContext';
@@ -37,14 +38,14 @@ import { LayeredDashboardHeroShowcase } from './components/LayeredDashboardHeroS
 import { SectorSolutionsSection } from './components/SectorSolutionsSection';
 import { BeforeAfterSlider } from './components/BeforeAfterSlider';
 import { TestimonialsSection } from './components/TestimonialsSection';
-import { BookingModal } from './components/BookingModal';
-import { ProposalComparatorModal } from './components/ProposalComparatorModal';
+import { BookingModal, BookingCreatedPayload } from './components/BookingModal';
+import { ProposalComparatorModal, ProposalSubmittedPayload } from './components/ProposalComparatorModal';
 import { AIAssistantWidget } from './components/AIAssistantWidget';
 import { AdminPanelModal } from './components/AdminPanelModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
-import { AsexiaLogo } from './components/AsexiaLogo';
 import { RoiCalculatorSection, RoiSubmissionContext } from './components/RoiCalculatorSection';
 import { ConfIA360DiagnosticSection } from './components/ConfIA360DiagnosticSection';
+import { MyFichaModal } from './components/MyFichaModal';
 import {
   RoiConfig,
   RoiSectorId,
@@ -55,8 +56,37 @@ import {
   COMPANY_SIZE_ORDER,
   cloneDefaultRoiConfig,
 } from './types/roi';
-import { LeadProfile } from './types/confia360';
+import { CrmClient, CrmOpportunity, LeadProfile } from './types/confia360';
 import { DemoSectorId } from './components/QuickBookingDemoPanel';
+
+const FICHA_STORAGE_KEY = 'asexia_confia360_ficha_v1';
+
+const DEFAULT_LEAD_PROFILE: LeadProfile = {
+  name: '',
+  companyName: '',
+  sectorId: 'clinicas',
+  postalCode: '',
+  phone: '',
+  email: '',
+  companySizeId: 'micro',
+};
+
+interface StoredFichaSession {
+  profile?: LeadProfile;
+  client?: CrmClient | null;
+  opportunity?: CrmOpportunity | null;
+  unlocked?: boolean;
+}
+
+function readStoredFichaSession(): StoredFichaSession {
+  try {
+    const raw = window.localStorage.getItem(FICHA_STORAGE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as StoredFichaSession;
+  } catch {
+    return {};
+  }
+}
 
 function MainApp() {
   const { isDark } = useTheme();
@@ -68,18 +98,25 @@ function MainApp() {
   const [comparatorServices, setComparatorServices] = useState<string>('');
   const [comparatorNotes, setComparatorNotes] = useState<string>('');
   const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [isMyFichaOpen, setIsMyFichaOpen] = useState(false);
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [demoInitialSector, setDemoInitialSector] = useState<DemoSectorId | undefined>(undefined);
   const [roiConfig, setRoiConfig] = useState<RoiConfig>(() => cloneDefaultRoiConfig());
-  const [leadProfile, setLeadProfile] = useState<LeadProfile>({
-    name: '',
-    companyName: '',
-    sectorId: 'clinicas',
-    postalCode: '',
-    phone: '',
-    email: '',
-    companySizeId: 'micro',
-  });
+
+  const initialStored = readStoredFichaSession();
+  const [leadProfile, setLeadProfile] = useState<LeadProfile>(
+    () => initialStored.profile || DEFAULT_LEAD_PROFILE
+  );
+  const [crmClient, setCrmClient] = useState<CrmClient | null>(
+    () => initialStored.client || null
+  );
+  const [crmOpportunity, setCrmOpportunity] = useState<CrmOpportunity | null>(
+    () => initialStored.opportunity || null
+  );
+  const [isProfileUnlocked, setIsProfileUnlocked] = useState<boolean>(
+    () => Boolean(initialStored.unlocked && initialStored.profile?.email)
+  );
+
   const [roiSnapshot, setRoiSnapshot] = useState<{
     inputs: RoiUserInputs;
     results: RoiCalculationResult;
@@ -87,6 +124,81 @@ function MainApp() {
   const [fromCaptaGlobal, setFromCaptaGlobal] = useState(false);
   const [crmRefreshTrigger, setCrmRefreshTrigger] = useState(0);
   const heroShowcaseRef = useRef<HTMLDivElement>(null);
+
+  const persistSessionToStorage = (next: StoredFichaSession) => {
+    try {
+      window.localStorage.setItem(FICHA_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
+  const handleProfileRegistered = (result: {
+    client: CrmClient;
+    opportunity: CrmOpportunity;
+    profile: LeadProfile;
+  }) => {
+    setLeadProfile(result.profile);
+    setCrmClient(result.client);
+    setCrmOpportunity(result.opportunity);
+    setIsProfileUnlocked(true);
+    setCrmRefreshTrigger((n) => n + 1);
+    persistSessionToStorage({
+      profile: result.profile,
+      client: result.client,
+      opportunity: result.opportunity,
+      unlocked: true,
+    });
+  };
+
+  const handleClearFichaSession = () => {
+    setIsProfileUnlocked(false);
+    setCrmClient(null);
+    setCrmOpportunity(null);
+    setLeadProfile(DEFAULT_LEAD_PROFILE);
+    try {
+      window.localStorage.removeItem(FICHA_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleSyncFromModal = (payload: BookingCreatedPayload | ProposalSubmittedPayload) => {
+    const mergedProfile: LeadProfile = {
+      ...leadProfile,
+      name: payload.profileUpdate.name || leadProfile.name,
+      email: payload.profileUpdate.email || leadProfile.email,
+      phone: payload.profileUpdate.phone || leadProfile.phone,
+      companyName: payload.profileUpdate.companyName || leadProfile.companyName,
+    };
+    setLeadProfile(mergedProfile);
+    if (payload.crmClient && payload.crmOpportunity) {
+      setCrmClient(payload.crmClient);
+      setCrmOpportunity(payload.crmOpportunity);
+      const hasFullGate = Boolean(
+        mergedProfile.name &&
+          mergedProfile.companyName &&
+          mergedProfile.phone &&
+          mergedProfile.email &&
+          (payload.crmClient.postalCode || mergedProfile.postalCode)
+      );
+      if (hasFullGate) {
+        const syncedProfile: LeadProfile = {
+          ...mergedProfile,
+          postalCode: payload.crmClient.postalCode || mergedProfile.postalCode || '28000',
+        };
+        setLeadProfile(syncedProfile);
+        setIsProfileUnlocked(true);
+        persistSessionToStorage({
+          profile: syncedProfile,
+          client: payload.crmClient,
+          opportunity: payload.crmOpportunity,
+          unlocked: true,
+        });
+      }
+    }
+    setCrmRefreshTrigger((n) => n + 1);
+  };
 
   const handleJumpToDiagnostic = () => {
     const target = document.getElementById('diagnostico-confia360');
@@ -105,33 +217,54 @@ function MainApp() {
     });
   };
 
-  // Diagnostic Request Form State
-  const [formName, setFormName] = useState('');
-  const [formPhone, setFormPhone] = useState('');
+  // Direct Contact Form State
+  const [formName, setFormName] = useState(() => initialStored.profile?.name || '');
+  const [formPhone, setFormPhone] = useState(() => initialStored.profile?.phone || '');
+  const [formEmail, setFormEmail] = useState(() => initialStored.profile?.email || '');
   const [formSector, setFormSector] = useState('Restauración y Hostelería');
   const [formInterest, setFormInterest] = useState('Diagnóstico global de mi empresa (15-20 min)');
   const [isFormSubmitted, setIsFormSubmitted] = useState(false);
   const [isFormLoading, setIsFormLoading] = useState(false);
 
+  // Sync direct contact fields when client unlocks ficha
+  useEffect(() => {
+    if (leadProfile.name && !formName) setFormName(leadProfile.name);
+    if (leadProfile.phone && !formPhone) setFormPhone(leadProfile.phone);
+    if (leadProfile.email && !formEmail) setFormEmail(leadProfile.email);
+  }, [leadProfile.name, leadProfile.phone, leadProfile.email]);
+
   const handleDiagnosticFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formName.trim() || !formPhone.trim()) return;
+    if (!formName.trim() || !formPhone.trim() || !formEmail.trim()) return;
     setIsFormLoading(true);
 
     try {
-      await fetch('/api/bookings', {
+      const res = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          clientName: formName,
-          phone: formPhone,
-          email: `${formName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'contacto'}@empresa.es`,
-          companyName: `Empresa de ${formName}`,
+          clientName: formName.trim(),
+          phone: formPhone.trim(),
+          email: formEmail.trim(),
+          companyName: leadProfile.companyName || `Empresa de ${formName.trim()}`,
           sector: formSector,
           serviceInterest: formInterest,
-          source: 'Formulario web directo',
+          source: 'contacto-web',
         }),
       });
+
+      if (res.ok) {
+        const data = await res.json();
+        handleSyncFromModal({
+          crmClient: data?.crmClient,
+          crmOpportunity: data?.crmOpportunity,
+          profileUpdate: {
+            name: formName.trim(),
+            phone: formPhone.trim(),
+            email: formEmail.trim(),
+          },
+        });
+      }
 
       confetti({
         particleCount: 50,
@@ -208,16 +341,49 @@ function MainApp() {
         ? (rawSize as CompanySizeId)
         : 'micro';
 
-      setLeadProfile((prev) => ({
-        name: name || prev.name,
-        companyName: companyName || prev.companyName,
+      const prefilled: LeadProfile = {
+        name: name || leadProfile.name,
+        companyName: companyName || leadProfile.companyName,
         sectorId: matchedSector,
-        postalCode: postalCode || prev.postalCode,
-        phone: phone || prev.phone,
-        email: email || prev.email,
+        postalCode: postalCode || leadProfile.postalCode,
+        phone: phone || leadProfile.phone,
+        email: email || leadProfile.email,
         companySizeId: matchedSize,
-      }));
+      };
+      setLeadProfile(prefilled);
       setFromCaptaGlobal(true);
+
+      // If CaptaGlobal supplied complete registration data, auto-register & unlock CRM ficha seamlessly
+      if (name && companyName && phone && email) {
+        fetch('/api/crm/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            companyName,
+            sectorId: matchedSector,
+            companySizeId: matchedSize,
+            postalCode: postalCode || '28000',
+            phone,
+            email,
+            source: 'captaglobal',
+            actionLabel: 'Alta automática desde CaptaGlobal',
+          }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data?.client && data?.opportunity) {
+              handleProfileRegistered({
+                client: data.client,
+                opportunity: data.opportunity,
+                profile: { ...prefilled, postalCode: postalCode || '28000' },
+              });
+            }
+          })
+          .catch(() => {
+            // Non-fatal: Step 1 remains pre-filled for one-click submit
+          });
+      }
 
       const scrollTargetId =
         targetParam === 'roi' ? 'calculadora-roi' : 'diagnostico-confia360';
@@ -369,45 +535,49 @@ function MainApp() {
 
   return (
     <div
-      className={`min-h-screen overflow-x-clip flex flex-col relative transition-colors duration-300 selection:bg-emerald-500 selection:text-white ${
+      className={`min-h-screen w-full max-w-full overflow-x-clip flex flex-col transition-colors duration-300 selection:bg-emerald-500 selection:text-white ${
         isDark ? 'bg-[#001428] text-slate-100' : 'bg-slate-50 text-slate-900'
       }`}
     >
       {/* Offline Status Bar */}
       <OfflineIndicator />
 
-      {/* Global Permanent Fixed Navbar */}
-      <Navbar onOpenBooking={() => handleOpenBooking('Diagnóstico gratuito')} />
+      {/* Global Permanent Fixed Navbar (kept outside overflow-x-clip / relative containers) */}
+      <Navbar
+        onOpenBooking={() => handleOpenBooking('Diagnóstico gratuito')}
+        onOpenComparator={() => handleOpenComparator()}
+        onOpenMyFicha={() => setIsMyFichaOpen(true)}
+        isProfileUnlocked={isProfileUnlocked}
+        activeCompanyName={leadProfile.companyName}
+      />
 
       {/* Spacer matching fixed navbar height so hero stays unobstructed */}
-      <div className="h-16 sm:h-20 shrink-0" aria-hidden="true" />
+      <div className="h-14 sm:h-20 shrink-0" aria-hidden="true" />
 
       {/* MAIN CONTENT */}
-      <main className="flex-1">
+      <main className="flex-1 w-full max-w-full overflow-x-clip">
         {/* ===================== HERO SECTION ===================== */}
-        <section className="relative lg:min-h-[85vh] flex items-center pt-5 pb-10 sm:pt-8 sm:pb-16 overflow-hidden">
+        <section className="relative flex flex-col justify-center pt-3 pb-8 sm:pt-9 sm:pb-14 overflow-hidden">
           {/* Subtle Ambient Canvas Background (Calm and Non-Distracting) */}
           <ThreeHeroCanvas />
 
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-            <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              {/* Left Column: Required Hero Content */}
-              <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
-                {/* Antetítulo Requerido */}
-                <div
-                  className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs sm:text-sm font-semibold transition-colors ${
-                    isDark
-                      ? 'bg-[#001E3D] border-[#0284C7]/30 text-emerald-400'
-                      : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full space-y-6 sm:space-y-12">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-center">
+              {/* Left Column: Clean Editorial First Screen */}
+              <div className="lg:col-span-6 min-w-0 space-y-3.5 sm:space-y-5 text-center lg:text-left">
+                {/* Clean unboxed editorial kicker (no pill, no pulsing dot) */}
+                <p
+                  className={`text-[11px] sm:text-sm font-bold tracking-wide uppercase ${
+                    isDark ? 'text-emerald-400' : 'text-emerald-700'
                   }`}
                 >
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Tecnología práctica para pymes y negocios locales</span>
-                </div>
+                  Asexia · Ecosistema ConfIA360 para PYMEs
+                </p>
 
-                {/* H1 Requerido */}
+                {/* Balanced H1 */}
                 <h1
-                  className={`text-3xl sm:text-5xl lg:text-5xl font-black tracking-tight leading-[1.15] ${
+                  style={{ textWrap: 'balance' }}
+                  className={`text-[26px] sm:text-5xl lg:text-5xl font-black tracking-tight leading-[1.14] ${
                     isDark ? 'text-white' : 'text-[#001E3D]'
                   }`}
                 >
@@ -417,105 +587,92 @@ function MainApp() {
                   </span>
                 </h1>
 
-                {/* Descripción Requerida */}
+                {/* Clear concise value proposition */}
                 <p
-                  className={`text-base sm:text-lg leading-relaxed max-w-xl mx-auto lg:mx-0 ${
+                  className={`text-sm sm:text-lg leading-relaxed max-w-xl mx-auto lg:mx-0 ${
                     isDark ? 'text-slate-300' : 'text-slate-700'
                   }`}
                 >
-                  Mejoramos tu presencia digital, conectamos la captación con el seguimiento comercial y
-                  automatizamos tareas para que puedas dedicar más tiempo a tu negocio.
+                  Digitalizamos tu presencia local, automatizamos la captación por WhatsApp y conectamos tu
+                  gestión diaria para ahorrar horas cada semana desde la primera implantación.
                 </p>
 
-                {/* CTAs Requeridos: Principal y Secundario */}
-                <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
+                {/* Primary & Secondary CTAs (High mobile tap comfort) */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-2.5 sm:gap-3 pt-1">
                   <button
+                    type="button"
                     onClick={() => handleOpenBooking('Diagnóstico gratuito')}
-                    className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-sky-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-2xl bg-gradient-to-r from-blue-600 via-sky-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition-all cursor-pointer flex items-center justify-center gap-2"
                   >
                     <span>Quiero mi diagnóstico gratuito</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="w-4 h-4 shrink-0" />
                   </button>
 
-                  <button
-                    onClick={() => setIsComparatorOpen(true)}
-                    className={`w-full sm:w-auto px-6 py-3.5 rounded-2xl font-bold text-sm border transition flex items-center justify-center gap-2 cursor-pointer ${
+                  <a
+                    href="#diagnostico-confia360"
+                    className={`w-full sm:w-auto min-h-[46px] px-5 py-3 rounded-2xl font-bold text-sm border transition flex items-center justify-center gap-2 ${
                       isDark
-                        ? 'bg-[#001E3D] hover:bg-[#002855] text-slate-200 border-[#0284C7]/30'
+                        ? 'bg-[#001E3D] hover:bg-[#002855] text-slate-100 border-[#0284C7]/35'
                         : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-300 shadow-sm'
                     }`}
                   >
-                    <Scale className="w-4 h-4 text-emerald-500" />
-                    <span>Comparar una propuesta</span>
-                  </button>
+                    <Compass className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <span>Diagnóstico y ROI online</span>
+                  </a>
                 </div>
 
-                {/* Hero Demo Mode Button */}
-                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
+                {/* Clean Utility Links Strip (No stacked pill buttons) */}
+                <div
+                  className={`flex flex-wrap items-center justify-center lg:justify-start gap-x-3 gap-y-1 text-xs font-semibold ${
+                    isDark ? 'text-slate-300' : 'text-slate-600'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setIsComparatorOpen(true)}
+                    className="min-h-[38px] py-1 inline-flex items-center gap-1.5 hover:text-emerald-500 transition cursor-pointer"
+                  >
+                    <Scale className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                    <span>Comparar propuesta</span>
+                  </button>
+
+                  <span aria-hidden="true" className="opacity-35">·</span>
+
                   <button
                     type="button"
                     onClick={handleToggleDemoMode}
                     aria-pressed={isDemoMode}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-2 cursor-pointer ${
-                      isDemoMode
-                        ? 'bg-emerald-500 text-white border-emerald-400 shadow-md shadow-emerald-500/25'
-                        : isDark
-                        ? 'bg-[#001E3D]/90 hover:bg-[#002855] text-emerald-400 border-emerald-500/35 hover:border-emerald-400/60'
-                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300 shadow-sm'
+                    className={`min-h-[38px] py-1 inline-flex items-center gap-1.5 transition cursor-pointer ${
+                      isDemoMode ? 'text-emerald-400 font-bold' : 'hover:text-emerald-500'
                     }`}
                   >
-                    <Play
-                      className={`w-3.5 h-3.5 ${
-                        isDemoMode ? 'fill-white text-white' : 'fill-emerald-500 text-emerald-500'
-                      }`}
-                    />
-                    <span>
-                      {isDemoMode
-                        ? 'Modo Demo activo (Ver Dashboard 3D)'
-                        : 'Probar Modo Demo: Reserva rápida'}
-                    </span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${
-                        isDemoMode
-                          ? 'bg-white/20 text-white'
-                          : isDark
-                          ? 'bg-emerald-500/15 text-emerald-300'
-                          : 'bg-white text-emerald-700 border border-emerald-200'
-                      }`}
-                    >
-                      Sin registro
-                    </span>
+                    <Play className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                    <span>{isDemoMode ? 'Ver Panel ConfIA360' : 'Probar Demo'}</span>
                   </button>
+
+                  <span aria-hidden="true" className="opacity-35">·</span>
+
+                  <a
+                    href="tel:609735753"
+                    className="min-h-[38px] py-1 inline-flex items-center gap-1.5 font-bold text-emerald-500 hover:underline"
+                  >
+                    <Phone className="w-3.5 h-3.5 shrink-0" />
+                    <span className="tabular-nums">609 735 753</span>
+                  </a>
                 </div>
 
-                {/* Microcopy Requerido */}
+                {/* Concise Reassurance */}
                 <p
-                  className={`text-xs sm:text-sm max-w-lg mx-auto lg:mx-0 ${
+                  className={`text-[11px] sm:text-xs max-w-lg mx-auto lg:mx-0 ${
                     isDark ? 'text-slate-400' : 'text-slate-500'
                   }`}
                 >
-                  Una conversación de 15–20 minutos para identificar prioridades y próximos pasos. Sin compromiso.
+                  Sesión de 15–20 min sin compromiso para priorizar mejoras y ayudas Kit Digital aplicables.
                 </p>
-
-                {/* Direct Phone Assistance */}
-                <div
-                  className={`pt-2 flex items-center justify-center lg:justify-start gap-2 text-xs ${
-                    isDark ? 'text-slate-400' : 'text-slate-600'
-                  }`}
-                >
-                  <span>¿Prefieres consultar por teléfono?</span>
-                  <a
-                    href="tel:609735753"
-                    className="font-bold text-emerald-500 hover:underline flex items-center gap-1"
-                  >
-                    <Phone className="w-3.5 h-3.5" />
-                    <span>609 735 753</span>
-                  </a>
-                </div>
               </div>
 
-              {/* Right Column: Creative & Impactful Layered 3D Dashboard & Connected Systems Showcase */}
-              <div ref={heroShowcaseRef} className="lg:col-span-6 relative">
+              {/* Right Column: Interactive ConfIA360 / Asexia OS Preview */}
+              <div ref={heroShowcaseRef} className="lg:col-span-6 min-w-0 w-full relative">
                 <LayeredDashboardHeroShowcase
                   onOpenBooking={(ctx) => handleOpenBooking(ctx || 'Diagnóstico general')}
                   onOpenComparator={() => handleOpenComparator()}
@@ -523,6 +680,40 @@ function MainApp() {
                   onToggleDemoMode={handleToggleDemoMode}
                   demoInitialSector={demoInitialSector}
                 />
+              </div>
+            </div>
+
+            {/* Full-Width 3-Column First-Screen Summary Strip */}
+            <div
+              className={`grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x rounded-2xl border ${
+                isDark
+                  ? 'bg-[#001833]/85 border-[#0284C7]/25 divide-[#0284C7]/20'
+                  : 'bg-white/95 border-slate-200 divide-slate-200 shadow-sm'
+              }`}
+            >
+              <div className="p-4 sm:px-6 sm:py-4 text-left">
+                <div className="text-sm font-black font-mono tabular-nums text-emerald-500">
+                  10 áreas · Base, Pro y VIP
+                </div>
+                <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                  Evaluación sectorial de madurez digital, DAFO y plan 30/90/180 días.
+                </p>
+              </div>
+              <div className="p-4 sm:px-6 sm:py-4 text-left">
+                <div className="text-sm font-black font-mono tabular-nums text-sky-500">
+                  24/7 · WhatsApp, citas y CRM
+                </div>
+                <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                  Captación automatizada conectada con agenda y ficha única de cliente.
+                </p>
+              </div>
+              <div className="p-4 sm:px-6 sm:py-4 text-left">
+                <div className="text-sm font-black font-mono tabular-nums text-blue-500">
+                  Hasta 100% · Kit Digital y Factura-e
+                </div>
+                <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                  Implantación llave en mano con bonificación y cumplimiento normativo.
+                </p>
               </div>
             </div>
           </div>
@@ -557,9 +748,9 @@ function MainApp() {
             </div>
 
             {/* Practical contrast cards */}
-            <div className="grid md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div
-                className={`p-6 rounded-3xl border transition ${
+                className={`min-w-0 p-5 sm:p-6 rounded-3xl border transition ${
                   isDark
                     ? 'bg-[#001E3D] border-[#0284C7]/25 text-slate-200'
                     : 'bg-white border-slate-200 shadow-sm text-slate-800'
@@ -656,13 +847,13 @@ function MainApp() {
             </div>
 
             {/* 4 Commercial Line Cards */}
-            <div className="grid md:grid-cols-2 gap-8 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 items-stretch">
               {commercialSolutions.map((sol) => {
                 const IconComponent = sol.icon;
                 return (
                   <div
                     key={sol.id}
-                    className={`rounded-3xl border p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 shadow-lg ${
+                    className={`min-w-0 rounded-3xl border p-5 sm:p-8 flex flex-col justify-between transition-all duration-300 shadow-lg ${
                       isDark
                         ? 'bg-[#001E3D] border-[#0284C7]/25 hover:border-[#0284C7]/50 shadow-[0_10px_30px_rgba(0,10,30,0.5)]'
                         : 'bg-slate-50 border-slate-200 hover:border-slate-300'
@@ -671,18 +862,18 @@ function MainApp() {
                     <div className="space-y-5">
                       {/* Card Header with Number and Icon */}
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
                           <div
-                            className={`w-12 h-12 rounded-2xl flex items-center justify-center ${sol.badgeColor}`}
+                            className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${sol.badgeColor}`}
                           >
                             <IconComponent className="w-6 h-6" />
                           </div>
-                          <div>
-                            <span className="text-[11px] font-extrabold text-slate-400 font-mono tracking-widest">
+                          <div className="min-w-0">
+                            <span className="text-[11px] font-extrabold text-slate-400 font-mono tracking-widest block">
                               SOLUCIÓN {sol.number}
                             </span>
                             <h3
-                              className={`text-2xl font-black tracking-tight leading-tight ${
+                              className={`text-xl sm:text-2xl font-black tracking-tight leading-tight ${
                                 isDark ? 'text-white' : 'text-[#001E3D]'
                               }`}
                             >
@@ -792,25 +983,19 @@ function MainApp() {
           </div>
         </section>
 
-        {/* ===================== CALCULADORA ROI + VISOR 3D LIGERO ===================== */}
-        <RoiCalculatorSection
-          config={roiConfig}
-          onBookWithRoi={handleBookWithRoi}
-          onTryDemoWithRoi={handleTryDemoWithRoi}
-          onCompareWithRoi={handleCompareWithRoi}
-          leadProfile={leadProfile}
-          onLeadProfileChange={setLeadProfile}
-          fromCaptaGlobal={fromCaptaGlobal}
-          onRoiSnapshotChange={setRoiSnapshot}
-          onCrmSaved={() => setCrmRefreshTrigger((n) => n + 1)}
-          onJumpToDiagnostic={handleJumpToDiagnostic}
-        />
+        {/* ===================== SECTORES: PUNTOS DE DOLOR Y SOLUCIONES ESPECÍFICAS ===================== */}
+        <SectorSolutionsSection onOpenBooking={(sec) => handleOpenBooking(`Sector: ${sec}`)} />
 
         {/* ===================== DIAGNÓSTICO INTELIGENTE CONFIA360 MULTISECTOR ===================== */}
         <ConfIA360DiagnosticSection
           roiConfig={roiConfig}
           leadProfile={leadProfile}
           onLeadProfileChange={setLeadProfile}
+          isProfileUnlocked={isProfileUnlocked}
+          crmClient={crmClient}
+          crmOpportunity={crmOpportunity}
+          onProfileRegistered={handleProfileRegistered}
+          onOpenMyFicha={() => setIsMyFichaOpen(true)}
           fromCaptaGlobal={fromCaptaGlobal}
           linkedRoiSnapshot={roiSnapshot}
           onCrmSaved={() => setCrmRefreshTrigger((n) => n + 1)}
@@ -819,8 +1004,23 @@ function MainApp() {
           }
         />
 
-        {/* ===================== SECTORES: PUNTOS DE DOLOR Y SOLUCIONES ESPECÍFICAS ===================== */}
-        <SectorSolutionsSection onOpenBooking={(sec) => handleOpenBooking(`Sector: ${sec}`)} />
+        {/* ===================== CALCULADORA ROI + VISOR 3D LIGERO ===================== */}
+        <RoiCalculatorSection
+          config={roiConfig}
+          onBookWithRoi={handleBookWithRoi}
+          onTryDemoWithRoi={handleTryDemoWithRoi}
+          onCompareWithRoi={handleCompareWithRoi}
+          leadProfile={leadProfile}
+          onLeadProfileChange={setLeadProfile}
+          isProfileUnlocked={isProfileUnlocked}
+          crmOpportunity={crmOpportunity}
+          onProfileRegistered={handleProfileRegistered}
+          onOpenMyFicha={() => setIsMyFichaOpen(true)}
+          fromCaptaGlobal={fromCaptaGlobal}
+          onRoiSnapshotChange={setRoiSnapshot}
+          onCrmSaved={() => setCrmRefreshTrigger((n) => n + 1)}
+          onJumpToDiagnostic={handleJumpToDiagnostic}
+        />
 
         {/* ===================== CÓMO TRABAJAMOS (PROCESO CLARO) ===================== */}
         <section
@@ -849,7 +1049,7 @@ function MainApp() {
             </div>
 
             {/* 4-Step Process */}
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
               {[
                 {
                   step: '01',
@@ -1041,7 +1241,7 @@ function MainApp() {
             <BeforeAfterSlider />
 
             {/* Diverse Sectors Representation (Servicios, Clínicas, Comercios, Hostelería) */}
-            <div className="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="mt-12 sm:mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div
                 className={`p-5 rounded-2xl border text-left ${
                   isDark ? 'bg-[#001E3D] border-[#0284C7]/20' : 'bg-white border-slate-200 shadow-sm'
@@ -1112,13 +1312,13 @@ function MainApp() {
           }`}
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-6 space-y-5">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              <div className="lg:col-span-6 min-w-0 space-y-5">
                 <span className="text-xs font-bold uppercase tracking-wider text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
                   Contacto Directo
                 </span>
                 <h2
-                  className={`text-3xl sm:text-4xl font-black tracking-tight ${
+                  className={`text-2xl sm:text-4xl font-black tracking-tight ${
                     isDark ? 'text-white' : 'text-[#001E3D]'
                   }`}
                 >
@@ -1146,9 +1346,9 @@ function MainApp() {
                     <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center flex-shrink-0">
                       <Phone className="w-5 h-5" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-xs text-slate-400">Teléfono de atención</div>
-                      <div className="font-black text-base sm:text-lg text-emerald-500">609 735 753</div>
+                      <div className="font-black text-base sm:text-lg text-emerald-500 tabular-nums">609 735 753</div>
                     </div>
                   </a>
 
@@ -1163,9 +1363,9 @@ function MainApp() {
                     <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center flex-shrink-0">
                       <Mail className="w-5 h-5" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-xs text-slate-400">Correo electrónico</div>
-                      <div className="font-bold text-sm sm:text-base">soyasexia@gmail.com</div>
+                      <div className="font-bold text-sm sm:text-base break-all">soyasexia@gmail.com</div>
                     </div>
                   </a>
 
@@ -1179,11 +1379,11 @@ function MainApp() {
                         : 'bg-emerald-50/60 border-emerald-300 hover:bg-emerald-50'
                     }`}
                   >
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-4 min-w-0">
                       <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center flex-shrink-0">
                         <Calendar className="w-5 h-5" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <div className="text-xs font-bold text-emerald-500">Agenda tu reunión online</div>
                         <div className="font-black text-sm">Elegir día y hora en Calendly</div>
                       </div>
@@ -1195,7 +1395,7 @@ function MainApp() {
 
               {/* Quick Diagnostic Request Form with Zero Presentation Glitches */}
               <div
-                className={`p-5 sm:p-8 rounded-3xl border shadow-xl transition-all duration-300 ${
+                className={`lg:col-span-6 min-w-0 w-full p-4 sm:p-8 rounded-3xl border shadow-xl transition-all duration-300 ${
                   isDark
                     ? 'bg-[#001E3D] border-[#0284C7]/30 text-white'
                     : 'bg-white border-slate-200 text-slate-900 shadow-md'
@@ -1267,7 +1467,7 @@ function MainApp() {
                             placeholder="Ej. Carmen Rodríguez"
                             value={formName}
                             onChange={(e) => setFormName(e.target.value)}
-                            className={`w-full pl-10 pr-3.5 py-3 rounded-xl border text-xs sm:text-sm outline-none transition ${
+                            className={`w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl border text-base sm:text-sm outline-none transition ${
                               isDark
                                 ? 'bg-[#001428] border-[#0284C7]/30 text-white focus:border-emerald-500 placeholder:text-slate-500'
                                 : 'bg-slate-50 border-slate-300 text-slate-900 focus:border-blue-500 placeholder:text-slate-400'
@@ -1289,7 +1489,29 @@ function MainApp() {
                             placeholder="Ej. 609 735 753"
                             value={formPhone}
                             onChange={(e) => setFormPhone(e.target.value)}
-                            className={`w-full pl-10 pr-3.5 py-3 rounded-xl border text-xs sm:text-sm outline-none transition ${
+                            className={`w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl border text-base sm:text-sm outline-none transition ${
+                              isDark
+                                ? 'bg-[#001428] border-[#0284C7]/30 text-white focus:border-emerald-500 placeholder:text-slate-500'
+                                : 'bg-slate-50 border-slate-300 text-slate-900 focus:border-blue-500 placeholder:text-slate-400'
+                            }`}
+                          />
+                        </div>
+                      </div>
+
+                      {/* 2b. Correo electrónico */}
+                      <div>
+                        <label className="block text-xs font-bold mb-1.5">
+                          Correo electrónico profesional <span className="text-emerald-500">*</span>
+                        </label>
+                        <div className="relative flex items-center">
+                          <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                          <input
+                            type="email"
+                            required
+                            placeholder="nombre@tuempresa.es"
+                            value={formEmail}
+                            onChange={(e) => setFormEmail(e.target.value)}
+                            className={`w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl border text-base sm:text-sm outline-none transition ${
                               isDark
                                 ? 'bg-[#001428] border-[#0284C7]/30 text-white focus:border-emerald-500 placeholder:text-slate-500'
                                 : 'bg-slate-50 border-slate-300 text-slate-900 focus:border-blue-500 placeholder:text-slate-400'
@@ -1308,7 +1530,7 @@ function MainApp() {
                           <select
                             value={formSector}
                             onChange={(e) => setFormSector(e.target.value)}
-                            className={`w-full pl-10 pr-10 py-3 rounded-xl border text-xs sm:text-sm outline-none transition cursor-pointer appearance-none ${
+                            className={`w-full min-h-[44px] pl-10 pr-10 py-2.5 rounded-xl border text-base sm:text-sm outline-none transition cursor-pointer appearance-none ${
                               isDark
                                 ? 'bg-[#001428] border-[#0284C7]/30 text-white focus:border-emerald-500'
                                 : 'bg-slate-50 border-slate-300 text-slate-900 focus:border-blue-500'
@@ -1347,7 +1569,7 @@ function MainApp() {
                           <select
                             value={formInterest}
                             onChange={(e) => setFormInterest(e.target.value)}
-                            className={`w-full pl-10 pr-10 py-3 rounded-xl border text-xs sm:text-sm outline-none transition cursor-pointer appearance-none ${
+                            className={`w-full min-h-[44px] pl-10 pr-10 py-2.5 rounded-xl border text-base sm:text-sm outline-none transition cursor-pointer appearance-none ${
                               isDark
                                 ? 'bg-[#001428] border-[#0284C7]/30 text-white focus:border-emerald-500'
                                 : 'bg-slate-50 border-slate-300 text-slate-900 focus:border-blue-500'
@@ -1376,7 +1598,7 @@ function MainApp() {
                       <button
                         type="submit"
                         disabled={isFormLoading}
-                        className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition cursor-pointer flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
+                        className="w-full min-h-[48px] py-3.5 rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition cursor-pointer flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
                       >
                         <span>{isFormLoading ? 'Enviando solicitud...' : 'Quiero mi diagnóstico gratuito'}</span>
                         <ArrowRight className="w-4 h-4" />
@@ -1413,6 +1635,8 @@ function MainApp() {
         defaultPlan={selectedPlanForBooking}
         initialSector={bookingSector}
         initialNotes={bookingNotes}
+        initialProfile={leadProfile}
+        onBookingCreated={handleSyncFromModal}
       />
 
       {/* Proposal Comparator Modal */}
@@ -1421,6 +1645,25 @@ function MainApp() {
         onClose={() => setIsComparatorOpen(false)}
         initialServices={comparatorServices}
         initialNotes={comparatorNotes}
+        initialProfile={leadProfile}
+        onProposalSubmitted={handleSyncFromModal}
+      />
+
+      {/* Mi Ficha Client Session Drawer/Modal */}
+      <MyFichaModal
+        isOpen={isMyFichaOpen}
+        onClose={() => setIsMyFichaOpen(false)}
+        roiConfig={roiConfig}
+        leadProfile={leadProfile}
+        isUnlocked={isProfileUnlocked}
+        crmClient={crmClient}
+        crmOpportunity={crmOpportunity}
+        onProfileRegistered={handleProfileRegistered}
+        onClearSession={handleClearFichaSession}
+        onJumpToSection={(sectionId) =>
+          document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+        onOpenComparator={() => handleOpenComparator()}
       />
 
       {/* Admin Panel Modal (Internal Management, triggered privately) */}

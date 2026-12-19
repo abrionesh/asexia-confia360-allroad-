@@ -1046,7 +1046,9 @@ export const AdminCrmTab: React.FC<AdminCrmTabProps> = ({ roiConfig, refreshSign
                     <span aria-hidden="true">·</span>
                     <span>Nivel {TIER_LABELS[opp.diagnosticTier]}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{SOURCE_LABELS[opp.source]}</span>
+                    <span>
+                      Entró: <strong className={isDark ? 'text-slate-200' : 'text-slate-700'}>{SOURCE_LABELS[opp.entryChannel || cli.entryChannel || opp.source]}</strong>
+                    </span>
                     <span aria-hidden="true">·</span>
                     <span
                       className={
@@ -1109,6 +1111,10 @@ export const AdminCrmTab: React.FC<AdminCrmTabProps> = ({ roiConfig, refreshSign
                     <span className="font-mono">CP {selectedClient.postalCode || 'N/D'}</span>
                     <span>·</span>
                     <span>{selectedClient.phone}</span>
+                    <span>·</span>
+                    <span className="text-emerald-500 font-semibold">
+                      Entró por: {SOURCE_LABELS[selectedOpp.entryChannel || selectedClient.entryChannel || selectedOpp.source]}
+                    </span>
                   </div>
                 </div>
 
@@ -1275,6 +1281,69 @@ export const AdminCrmTab: React.FC<AdminCrmTabProps> = ({ roiConfig, refreshSign
                           }`}
                         />
                       </div>
+                    </div>
+
+                    {/* Omnichannel Journey & Touchpoints Timeline */}
+                    <div
+                      className={`p-3 rounded-2xl border space-y-2 ${
+                        isDark ? 'bg-[#001428] border-[#0284C7]/25' : 'bg-slate-50 border-slate-200'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span className="font-extrabold text-sky-500 flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>Recorrido omnicanal en web y herramientas ConfIA360</span>
+                        </span>
+                        <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>
+                          Canal inicial:{' '}
+                          <strong className="text-emerald-500">
+                            {SOURCE_LABELS[selectedOpp.entryChannel || selectedClient.entryChannel || selectedOpp.source]}
+                          </strong>{' '}
+                          · Último punto:{' '}
+                          <strong>{SOURCE_LABELS[selectedOpp.source]}</strong>
+                        </span>
+                      </div>
+
+                      {selectedOpp.touchpoints && selectedOpp.touchpoints.length > 0 ? (
+                        <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                          {selectedOpp.touchpoints.map((tp) => (
+                            <div
+                              key={tp.id}
+                              className={`flex items-center justify-between gap-2 text-[11px] px-2.5 py-1.5 rounded-xl border ${
+                                isDark
+                                  ? 'bg-[#001E3D]/70 border-[#0284C7]/20 text-slate-200'
+                                  : 'bg-white border-slate-200 text-slate-700'
+                              }`}
+                            >
+                              <div className="min-w-0 truncate">
+                                <span className="font-bold text-emerald-500">{tp.actionLabel}</span>
+                                <span className="mx-1.5 text-slate-400">·</span>
+                                <span className="text-[10px] text-sky-500 font-semibold">
+                                  {SOURCE_LABELS[tp.channel]}
+                                </span>
+                                {tp.detail && (
+                                  <span className={`ml-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                    — {tp.detail}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="font-mono tabular-nums text-[10px] text-slate-400 shrink-0">
+                                {new Date(tp.createdAt).toLocaleString('es-ES', {
+                                  day: '2-digit',
+                                  month: '2-digit',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                          Registrado desde {SOURCE_LABELS[selectedOpp.source]} el{' '}
+                          {new Date(selectedOpp.createdAt).toLocaleDateString('es-ES')}.
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-700/20">

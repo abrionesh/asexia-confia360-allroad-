@@ -4,6 +4,7 @@ interface AsexiaLogoProps {
   className?: string;
   size?: number | string;
   showText?: boolean;
+  compactHeader?: boolean;
   textColor?: string;
   subtextColor?: string;
 }
@@ -12,11 +13,12 @@ export const AsexiaLogo: React.FC<AsexiaLogoProps> = ({
   className = '',
   size = 44,
   showText = false,
+  compactHeader = false,
   textColor = 'text-white',
   subtextColor = 'text-slate-400',
 }) => {
   return (
-    <div className={`inline-flex items-center gap-3 select-none ${className}`}>
+    <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       {/* Exact Circular 3D Ribbon Emblem matching the uploaded logo */}
       <svg
         width={size}
@@ -158,19 +160,25 @@ export const AsexiaLogo: React.FC<AsexiaLogoProps> = ({
       </svg>
 
       {/* Optional Brand Typography */}
-      {showText && (
-        <div className="flex flex-col text-left">
-          <div className="flex items-center gap-1.5">
-            <span className={`font-black text-2xl sm:text-3xl tracking-tight leading-none ${textColor}`}>
-              Asexia
-            </span>
-            <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#22c55e]" />
-          </div>
-          <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] mt-1 ${subtextColor}`}>
-            TECNOLOGÍA QUE IMPULSA TU NEGOCIO
+      {showText &&
+        (compactHeader ? (
+          <span
+            className={`font-black text-xl sm:text-2xl tracking-tight leading-none whitespace-nowrap ${textColor}`}
+          >
+            Asexia
           </span>
-        </div>
-      )}
+        ) : (
+          <div className="flex flex-col text-left">
+            <div className="flex items-center gap-1.5">
+              <span className={`font-black text-2xl sm:text-3xl tracking-tight leading-none ${textColor}`}>
+                Asexia
+              </span>
+            </div>
+            <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] mt-1 ${subtextColor}`}>
+              TECNOLOGÍA QUE IMPULSA TU NEGOCIO
+            </span>
+          </div>
+        ))}
     </div>
   );
 };

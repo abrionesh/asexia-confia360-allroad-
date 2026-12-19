@@ -98,18 +98,17 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
   };
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40">
+    <div className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-40">
       {/* Floating Toggle Button with Asexia Emblem */}
       {!isOpen && (
         <button
+          type="button"
           onClick={() => setIsOpen(true)}
-          className="group relative flex items-center gap-2.5 rounded-full bg-gradient-to-r from-blue-700 via-sky-600 to-emerald-500 p-2 sm:px-4 sm:py-2.5 text-white shadow-2xl shadow-emerald-500/30 hover:scale-105 transition active:scale-95 cursor-pointer border border-white/20"
+          className="group relative min-h-[48px] flex items-center gap-2.5 rounded-full bg-gradient-to-r from-blue-700 via-sky-600 to-emerald-500 p-2 sm:px-4 sm:py-2.5 text-white shadow-2xl shadow-emerald-500/30 hover:scale-105 transition active:scale-95 cursor-pointer border border-white/20"
           aria-label="Abrir asistente de IA"
         >
           <div className="relative">
             <AsexiaLogo size={34} showText={false} />
-            <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-slate-950 animate-ping" />
-            <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-slate-950" />
           </div>
           <div className="hidden sm:block text-left pr-1">
             <div className="text-xs font-bold leading-tight flex items-center gap-1">
@@ -124,7 +123,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
       {/* Chat Window */}
       {isOpen && (
         <div
-          className={`w-[calc(100vw-2rem)] sm:w-[380px] h-[480px] sm:h-[520px] max-h-[82vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 backdrop-blur-xl ${
+          className={`w-[calc(100vw-1.5rem)] sm:w-[380px] h-[min(78dvh,500px)] sm:h-[520px] rounded-3xl border shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 backdrop-blur-xl ${
             isDark
               ? 'bg-[#001428] border-[#0284C7]/30 shadow-[0_10px_40px_rgba(0,10,30,0.8)]'
               : 'bg-white border-slate-300 shadow-[0_10px_40px_rgba(0,0,0,0.15)]'
@@ -147,8 +146,8 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
                   }`}
                 >
                   <span>Asistente IA Asexia</span>
-                  <span className="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-500 text-[9px] font-semibold border border-emerald-500/30">
-                    Online
+                  <span className="text-emerald-500 text-[10px] font-semibold">
+                    · Online
                   </span>
                 </div>
                 <div className={`text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -159,8 +158,10 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
 
             <div className="flex items-center gap-1">
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
-                className={`p-1 rounded-lg transition cursor-pointer ${
+                aria-label="Cerrar asistente"
+                className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl transition cursor-pointer ${
                   isDark ? 'text-slate-400 hover:text-white hover:bg-[#002855]' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
@@ -178,22 +179,23 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
             }`}
           >
             <button
+              type="button"
               onClick={() => {
                 onOpenBooking();
                 setIsOpen(false);
               }}
-              className="flex items-center gap-1 text-emerald-500 hover:text-emerald-400 font-semibold cursor-pointer"
+              className="min-h-[36px] flex items-center gap-1 text-emerald-500 hover:text-emerald-400 font-semibold cursor-pointer"
             >
-              <Calendar className="w-3 h-3" />
+              <Calendar className="w-3.5 h-3.5" />
               <span>Reservar 15m</span>
             </button>
             <a
               href="https://wa.me/34609735753"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 text-emerald-500 hover:text-emerald-400 font-semibold"
+              className="min-h-[36px] flex items-center gap-1 text-emerald-500 hover:text-emerald-400 font-semibold"
             >
-              <MessageCircle className="w-3 h-3" />
+              <MessageCircle className="w-3.5 h-3.5" />
               <span>WhatsApp: 609 735 753</span>
             </a>
           </div>
@@ -289,7 +291,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
               placeholder="Pregúntale lo que quieras sobre Asexia..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              className={`flex-1 px-3 py-2 rounded-xl text-xs focus:outline-none focus:border-emerald-500 ${
+              className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl text-base sm:text-xs focus:outline-none focus:border-emerald-500 ${
                 isDark
                   ? 'bg-[#001428] border border-[#0284C7]/30 text-white placeholder:text-slate-400'
                   : 'bg-slate-50 border border-slate-300 text-slate-900 placeholder:text-slate-400'
@@ -298,7 +300,8 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
             <button
               type="submit"
               disabled={!input.trim() || isLoading}
-              className="w-9 h-9 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 hover:brightness-110 text-white flex items-center justify-center transition cursor-pointer disabled:opacity-40 flex-shrink-0 shadow-md shadow-emerald-500/20"
+              aria-label="Enviar mensaje"
+              className="w-11 h-11 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 hover:brightness-110 text-white flex items-center justify-center transition cursor-pointer disabled:opacity-40 flex-shrink-0 shadow-md shadow-emerald-500/20"
             >
               <Send className="w-4 h-4" />
             </button>

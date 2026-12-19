@@ -20,10 +20,7 @@ import {
   Unlock,
   Compass,
   User,
-  Phone,
   Mail,
-  MapPin,
-  Briefcase,
   Share2,
   ExternalLink,
   MessageSquare,
@@ -56,11 +53,21 @@ import {
   downloadDeliverableHtml,
   downloadDeliverableTxt,
 } from '../utils/deliverables';
+import { LeadProfileGate } from './LeadProfileGate';
 
 interface ConfIA360DiagnosticSectionProps {
   roiConfig: RoiConfig;
   leadProfile: LeadProfile;
   onLeadProfileChange: (next: LeadProfile) => void;
+  isProfileUnlocked: boolean;
+  crmClient?: CrmClient | null;
+  crmOpportunity?: CrmOpportunity | null;
+  onProfileRegistered: (result: {
+    client: CrmClient;
+    opportunity: CrmOpportunity;
+    profile: LeadProfile;
+  }) => void;
+  onOpenMyFicha: () => void;
   fromCaptaGlobal?: boolean;
   linkedRoiSnapshot?: {
     inputs: RoiUserInputs;
@@ -112,6 +119,11 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
   roiConfig,
   leadProfile,
   onLeadProfileChange,
+  isProfileUnlocked,
+  crmClient,
+  crmOpportunity,
+  onProfileRegistered,
+  onOpenMyFicha,
   fromCaptaGlobal = false,
   linkedRoiSnapshot,
   onCrmSaved,
@@ -236,12 +248,14 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
           phone: leadProfile.phone.trim(),
           email: leadProfile.email.trim(),
           source: fromCaptaGlobal ? 'captaglobal' : 'diagnostico-confia360',
-          opportunityId: savedOpportunity?.id,
+          opportunityId: savedOpportunity?.id || crmOpportunity?.id,
           diagnosticTier: tier,
           roiInputs: linkedRoiSnapshot?.inputs,
           areaScores: currentAreaScores,
           proChecklistKeys,
           vipFocusGoal,
+          actionLabel: `Diagnóstico ConfIA360 Nivel ${TIER_LABELS[tier]}`,
+          actionDetail: `Madurez ${diagnosticEval.maturityScore}/100 (${diagnosticEval.maturityLevel})`,
           deliverable: deliverableMeta
             ? {
                 type: deliverableMeta.type,
@@ -395,8 +409,8 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
           </p>
         </div>
 
-        {/* Multisector Switcher */}
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        {/* Multisector Switcher (1-row horizontal swipe on mobile) */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:justify-center w-full max-w-full">
           {SECTOR_ORDER.map((sid) => {
             const Icon = SECTOR_ICONS[sid];
             const sec = roiConfig.sectors[sid];
@@ -406,7 +420,7 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
                 key={sid}
                 type="button"
                 onClick={() => handleSectorChange(sid)}
-                className={`px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer border ${
+                className={`min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer border ${
                   isSelected
                     ? 'bg-gradient-to-r from-sky-600 to-emerald-500 text-white border-transparent shadow-md shadow-sky-500/20'
                     : isDark
@@ -423,14 +437,14 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
 
         {/* Branded Sector Banner ("Promotor AsExiA · Estrategia MUNDOConfIA · ¿A quién nos dirigimos?") */}
         <div
-          className={`rounded-3xl border p-5 sm:p-7 transition-colors ${
+          className={`rounded-3xl border p-4 sm:p-7 transition-colors ${
             isDark
               ? 'bg-[#001E3D] border-[#0284C7]/30 text-white'
               : 'bg-slate-50 border-slate-200 text-slate-900'
           }`}
         >
-          <div className="grid lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-7 space-y-3">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-7 min-w-0 space-y-3">
               <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-emerald-500">
                 <span>{template.brandTitle}</span>
                 <span aria-hidden="true">·</span>
@@ -458,11 +472,11 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
               </div>
             </div>
 
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-5 min-w-0">
               <div className={`text-xs font-extrabold uppercase tracking-wider mb-2.5 ${isDark ? 'text-sky-400' : 'text-blue-800'}`}>
                 ¿A quién nos dirigimos en este sector?
               </div>
-              <ul className="grid sm:grid-cols-2 lg:grid-cols-1 gap-1.5 text-xs">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-1.5 text-xs">
                 {template.targetAudienceList.map((aud, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
@@ -520,225 +534,132 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
           )}
         </div>
 
-        {/* Step 1: Unified 6-Field Business Profile & CRM Registration */}
-        <div
-          className={`rounded-3xl border p-5 sm:p-7 transition-colors ${
-            isDark
-              ? 'bg-[#001833] border-[#0284C7]/30 text-white'
-              : 'bg-slate-50 border-slate-200 text-slate-900'
-          }`}
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-700/20">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-500">
-                <span>Paso 1 · Ficha de Identificación en CRM ConfIA360</span>
-                {savedOpportunity && (
-                  <span className="inline-flex items-center gap-1 text-emerald-500 font-bold normal-case">
-                    <Unlock className="w-3.5 h-3.5" />
-                    Guardada (#{savedOpportunity.id})
+        {/* Step 1: Integrated 6-Field Business Gate or Verified Active Ficha Strip */}
+        {!isProfileUnlocked ? (
+          <LeadProfileGate
+            roiConfig={roiConfig}
+            leadProfile={leadProfile}
+            onLeadProfileChange={onLeadProfileChange}
+            entrySource={fromCaptaGlobal ? 'captaglobal' : 'diagnostico-confia360'}
+            toolTitle="Paso 1 · Activa tu Ficha ConfIA360 antes de evaluar tu negocio"
+            toolSubtitle="Registra los 6 datos básicos para abrir tu ficha automática en CRM y desbloquear las 10 áreas, DAFO, hoja de ruta 30/90/180 días y Calculadora ROI."
+            submitLabel="Activar ficha y desbloquear Diagnóstico"
+            onRegistered={(res) => {
+              setSavedClient(res.client);
+              setSavedOpportunity(res.opportunity);
+              onProfileRegistered(res);
+            }}
+          />
+        ) : (
+          <div
+            className={`rounded-3xl border p-5 sm:p-6 transition-colors ${
+              isDark
+                ? 'bg-[#001833] border-emerald-500/40 text-white'
+                : 'bg-emerald-50/50 border-emerald-300 text-slate-900'
+            }`}
+          >
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-500">
+                  <Unlock className="w-3.5 h-3.5" />
+                  <span>Ficha Activa en CRM ConfIA360</span>
+                  {(savedOpportunity?.id || crmOpportunity?.id) && (
+                    <span className="font-mono normal-case text-sky-500">
+                      #{savedOpportunity?.id || crmOpportunity?.id}
+                    </span>
+                  )}
+                </div>
+                <div className="text-sm font-black">
+                  {leadProfile.companyName || crmClient?.companyName}{' '}
+                  <span className={`font-normal text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                    · {leadProfile.name} · {sectorMeta.shortName} ({roiConfig.companySizes[activeSizeId]?.shortLabel}) · CP {leadProfile.postalCode}
                   </span>
+                </div>
+                {linkedRoiSnapshot && (
+                  <div className="text-xs font-mono tabular-nums text-emerald-500 font-bold">
+                    ROI vinculado en vivo: +{linkedRoiSnapshot.results.annualNetBenefit.toLocaleString('es-ES')} €/año (
+                    {linkedRoiSnapshot.results.savedHoursWeek} h/sem)
+                  </div>
                 )}
               </div>
-              <p className={`text-xs mt-1 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                Introduce los datos de tu empresa para vincular tu ROI, generar el diagnóstico y conservar los
-                entregables en nuestro CRM unificado.
-              </p>
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={onOpenMyFicha}
+                  className={`px-4 py-2.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 cursor-pointer ${
+                    isDark
+                      ? 'bg-[#001428] border-[#0284C7]/35 text-slate-200 hover:text-white'
+                      : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100'
+                  }`}
+                >
+                  <User className="w-3.5 h-3.5 text-sky-500" />
+                  <span>Ver / editar Mi Ficha</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => persistDiagnosticToCrm()}
+                  disabled={isSaving}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-bold text-xs flex items-center gap-2 shadow-md cursor-pointer disabled:opacity-50"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>{isSaving ? 'Guardando en CRM...' : 'Guardar diagnóstico actual en CRM'}</span>
+                </button>
+              </div>
             </div>
 
-            {linkedRoiSnapshot && (
-              <div className="text-left sm:text-right font-mono tabular-nums text-xs shrink-0">
-                <div className={isDark ? 'text-slate-400' : 'text-slate-500'}>ROI vinculado en vivo</div>
-                <div className="font-black text-emerald-500">
-                  +{linkedRoiSnapshot.results.annualNetBenefit.toLocaleString('es-ES')} €/año (
-                  {linkedRoiSnapshot.results.savedHoursWeek} h/sem)
-                </div>
+            {formError && (
+              <div className="mt-4 p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-500 text-xs font-semibold flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
+
+            {saveSuccessMsg && (
+              <div className="mt-4 p-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-500 text-xs font-semibold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{saveSuccessMsg}</span>
               </div>
             )}
           </div>
+        )}
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
-            <div>
-              <label className="block font-bold mb-1">
-                Nombre de contacto <span className="text-emerald-500">*</span>
-              </label>
-              <div className="relative">
-                <User className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                <input
-                  type="text"
-                  placeholder="Ej. Dra. Elena Valdés"
-                  value={leadProfile.name}
-                  onChange={(e) => onLeadProfileChange({ ...leadProfile, name: e.target.value })}
-                  className={`w-full pl-9 pr-3 py-2.5 rounded-xl border outline-none transition ${
-                    isDark
-                      ? 'bg-[#001428] border-[#0284C7]/30 text-white focus:border-emerald-500'
-                      : 'bg-white border-slate-300 text-slate-900 focus:border-blue-500'
-                  }`}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-bold mb-1">
-                Empresa o clínica <span className="text-emerald-500">*</span>
-              </label>
-              <div className="relative">
-                <Briefcase className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                <input
-                  type="text"
-                  placeholder="Ej. Clínica Dental Valdés"
-                  value={leadProfile.companyName}
-                  onChange={(e) => onLeadProfileChange({ ...leadProfile, companyName: e.target.value })}
-                  className={`w-full pl-9 pr-3 py-2.5 rounded-xl border outline-none transition ${
-                    isDark
-                      ? 'bg-[#001428] border-[#0284C7]/30 text-white focus:border-emerald-500'
-                      : 'bg-white border-slate-300 text-slate-900 focus:border-blue-500'
-                  }`}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-bold mb-1">
-                Sector y tamaño <span className="text-emerald-500">*</span>
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={activeSectorId}
-                  onChange={(e) => handleSectorChange(e.target.value as RoiSectorId)}
-                  className={`w-full px-2.5 py-2.5 rounded-xl border outline-none cursor-pointer ${
-                    isDark
-                      ? 'bg-[#001428] border-[#0284C7]/30 text-white'
-                      : 'bg-white border-slate-300 text-slate-900'
-                  }`}
-                >
-                  {SECTOR_ORDER.map((sid) => (
-                    <option key={sid} value={sid}>
-                      {roiConfig.sectors[sid].shortName}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={activeSizeId}
-                  onChange={(e) =>
-                    onLeadProfileChange({ ...leadProfile, companySizeId: e.target.value as CompanySizeId })
-                  }
-                  className={`w-full px-2.5 py-2.5 rounded-xl border outline-none cursor-pointer ${
-                    isDark
-                      ? 'bg-[#001428] border-[#0284C7]/30 text-white'
-                      : 'bg-white border-slate-300 text-slate-900'
-                  }`}
-                >
-                  {COMPANY_SIZE_ORDER.map((sz) => (
-                    <option key={sz} value={sz}>
-                      {roiConfig.companySizes[sz].shortLabel}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-bold mb-1">
-                Código postal <span className="text-emerald-500">*</span>
-              </label>
-              <div className="relative">
-                <MapPin className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                <input
-                  type="text"
-                  maxLength={10}
-                  placeholder="Ej. 28901"
-                  value={leadProfile.postalCode}
-                  onChange={(e) => onLeadProfileChange({ ...leadProfile, postalCode: e.target.value })}
-                  className={`w-full pl-9 pr-3 py-2.5 rounded-xl border font-mono tabular-nums outline-none transition ${
-                    isDark
-                      ? 'bg-[#001428] border-[#0284C7]/30 text-white focus:border-emerald-500'
-                      : 'bg-white border-slate-300 text-slate-900 focus:border-blue-500'
-                  }`}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-bold mb-1">
-                Teléfono / WhatsApp <span className="text-emerald-500">*</span>
-              </label>
-              <div className="relative">
-                <Phone className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                <input
-                  type="tel"
-                  placeholder="Ej. 609 735 753"
-                  value={leadProfile.phone}
-                  onChange={(e) => onLeadProfileChange({ ...leadProfile, phone: e.target.value })}
-                  className={`w-full pl-9 pr-3 py-2.5 rounded-xl border outline-none transition ${
-                    isDark
-                      ? 'bg-[#001428] border-[#0284C7]/30 text-white focus:border-emerald-500'
-                      : 'bg-white border-slate-300 text-slate-900 focus:border-blue-500'
-                  }`}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-bold mb-1">
-                Correo electrónico <span className="text-emerald-500">*</span>
-              </label>
-              <div className="relative">
-                <Mail className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                <input
-                  type="email"
-                  placeholder="contacto@tuempresa.es"
-                  value={leadProfile.email}
-                  onChange={(e) => onLeadProfileChange({ ...leadProfile, email: e.target.value })}
-                  className={`w-full pl-9 pr-3 py-2.5 rounded-xl border outline-none transition ${
-                    isDark
-                      ? 'bg-[#001428] border-[#0284C7]/30 text-white focus:border-emerald-500'
-                      : 'bg-white border-slate-300 text-slate-900 focus:border-blue-500'
-                  }`}
-                />
-              </div>
-            </div>
-          </div>
-
-          {formError && (
-            <div className="mt-4 p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-500 text-xs font-semibold flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{formError}</span>
-            </div>
-          )}
-
-          {saveSuccessMsg && (
-            <div className="mt-4 p-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-500 text-xs font-semibold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{saveSuccessMsg}</span>
-            </div>
-          )}
-
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <span className={`text-[11px] flex items-center gap-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              {isProfileComplete ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Ficha completa · lista para guardar y generar entregables ConfIA360.</span>
-                </>
-              ) : (
-                <>
-                  <Lock className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Puedes simular las 10 áreas abajo y completar los 6 datos al descargar o guardar.</span>
-                </>
-              )}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => persistDiagnosticToCrm()}
-              disabled={isSaving}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-bold text-xs flex items-center gap-2 shadow-md cursor-pointer disabled:opacity-50"
+        {/* Evaluation Workspace (Locked Preview until Step 1 Registered) */}
+        <div className="relative space-y-8">
+          {!isProfileUnlocked && (
+            <div
+              className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                isDark
+                  ? 'bg-[#001E3D]/95 border-amber-500/40 text-amber-300'
+                  : 'bg-amber-50 border-amber-300 text-amber-900'
+              }`}
             >
-              <Sparkles className="w-4 h-4" />
-              <span>{isSaving ? 'Guardando en CRM...' : 'Guardar ficha y diagnóstico en CRM'}</span>
-            </button>
-          </div>
-        </div>
+              <div className="flex items-center gap-2.5 text-xs font-bold">
+                <Lock className="w-4 h-4 text-amber-500 shrink-0" />
+                <span>
+                  Evaluación de las 10 áreas bloqueada: completa el Paso 1 arriba para puntuar tu negocio,
+                  desbloquear Nivel Pro/VIP y generar tu dossier.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenMyFicha}
+                className="text-xs font-extrabold underline cursor-pointer shrink-0"
+              >
+                ¿Ya tienes ficha? Recupérala aquí
+              </button>
+            </div>
+          )}
+
+          <div
+            className={
+              !isProfileUnlocked
+                ? 'space-y-8 opacity-45 pointer-events-none select-none'
+                : 'space-y-8'
+            }
+            aria-hidden={!isProfileUnlocked}
+          >
 
         {/* Incremental Tier Selector (Base -> Pro -> VIP) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -755,7 +676,7 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
           <div
             role="tablist"
             aria-label="Nivel incremental de diagnóstico"
-            className={`grid grid-cols-3 gap-1.5 p-1 rounded-2xl border shrink-0 ${
+            className={`grid grid-cols-3 gap-1 sm:gap-1.5 p-1 rounded-2xl border w-full sm:w-auto sm:shrink-0 min-w-0 ${
               isDark ? 'bg-[#001833] border-[#0284C7]/25' : 'bg-slate-100 border-slate-200'
             }`}
           >
@@ -768,7 +689,7 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setTier(t)}
-                  className={`px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap ${
+                  className={`min-h-[44px] min-w-0 px-2 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-extrabold transition cursor-pointer whitespace-nowrap ${
                     isSelected
                       ? 'bg-gradient-to-r from-blue-600 to-emerald-500 text-white shadow-sm'
                       : isDark
@@ -784,17 +705,17 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
         </div>
 
         {/* TIER BASE WORKSPACE: 10 Areas + Maturity + Inefficiency Map + Priorities */}
-        <div className="grid lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left: 10 Key Areas Interactive Sliders */}
           <div
-            className={`lg:col-span-7 rounded-3xl border p-5 sm:p-6 space-y-4 ${
+            className={`lg:col-span-7 min-w-0 w-full rounded-3xl border p-4 sm:p-6 space-y-4 ${
               isDark
                 ? 'bg-[#001E3D] border-[#0284C7]/25 text-white'
                 : 'bg-slate-50 border-slate-200 text-slate-900'
             }`}
           >
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-700/20">
-              <div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/20">
+              <div className="min-w-0">
                 <h4 className="font-extrabold text-sm sm:text-base">
                   Evaluación de las 10 Áreas Clave ({sectorMeta.shortName})
                 </h4>
@@ -807,7 +728,7 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
               </span>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {template.areas.map((area) => {
                 const score = currentAreaScores[area.key] ?? 4;
                 const scoreColor =
@@ -819,7 +740,7 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
                 return (
                   <div
                     key={area.key}
-                    className={`p-3.5 rounded-2xl border space-y-2 ${
+                    className={`min-w-0 p-3.5 rounded-2xl border space-y-2 ${
                       isDark ? 'bg-[#001428] border-[#0284C7]/20' : 'bg-white border-slate-200'
                     }`}
                   >
@@ -857,7 +778,7 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
           </div>
 
           {/* Right: Live Base Results (Maturity Gauge, Inefficiency Map, Prioritized Actions, Linked ROI) */}
-          <div className="lg:col-span-5 space-y-5">
+          <div className="lg:col-span-5 min-w-0 w-full space-y-5">
             {/* Maturity Index Card */}
             <div
               className={`rounded-3xl border p-5 sm:p-6 space-y-4 ${
@@ -1008,7 +929,7 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
                 <ShieldCheck className="w-4 h-4 text-emerald-500" />
                 <span>Marca los controles ya implantados en tu empresa (ajusta tu hoja de ruta):</span>
               </div>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 {PRO_AUDIT_CHECKS.map((chk) => {
                   const checked = proChecklistKeys.includes(chk.key);
                   return (
@@ -1038,15 +959,15 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
             </div>
 
             {/* Dynamic DAFO + Risks & AI Opportunities */}
-            <div className="grid lg:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               {/* 4-Quadrant DAFO */}
               <div
-                className={`p-4 sm:p-5 rounded-2xl border space-y-3 ${
+                className={`min-w-0 p-4 sm:p-5 rounded-2xl border space-y-3 ${
                   isDark ? 'bg-[#001428] border-[#0284C7]/25' : 'bg-white border-slate-200'
                 }`}
               >
                 <div className="font-extrabold text-sm">DAFO Estratégico Personalizado</div>
-                <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div className="space-y-1">
                     <div className="font-bold text-emerald-500">Fortalezas</div>
                     <ul className={`space-y-1 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
@@ -1084,7 +1005,7 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
 
               {/* Sector Risks & AI Opportunities */}
               <div
-                className={`p-4 sm:p-5 rounded-2xl border space-y-4 ${
+                className={`min-w-0 p-4 sm:p-5 rounded-2xl border space-y-4 ${
                   isDark ? 'bg-[#001428] border-[#0284C7]/25' : 'bg-white border-slate-200'
                 }`}
               >
@@ -1119,7 +1040,7 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
             </div>
 
             {/* 30 / 90 / 180-Day Roadmap */}
-            <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {[
                 { label: 'Primeros 30 días · Impacto inmediato', items: diagnosticEval.roadmap.days30, accent: 'text-emerald-500' },
                 { label: 'Días 31 a 90 · Automatización y CRM', items: diagnosticEval.roadmap.days90, accent: 'text-sky-500' },
@@ -1127,7 +1048,7 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
               ].map((phase, idx) => (
                 <div
                   key={idx}
-                  className={`p-4 rounded-2xl border space-y-2 ${
+                  className={`min-w-0 p-4 rounded-2xl border space-y-2 ${
                     isDark ? 'bg-[#001428] border-[#0284C7]/25' : 'bg-white border-slate-200'
                   }`}
                 >
@@ -1149,14 +1070,14 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
         {/* TIER VIP WORKSPACE: 9 KPIs + ConfIA360 6 Services + 7 Principles */}
         {tier === 'vip' && (
           <div
-            className={`rounded-3xl border p-5 sm:p-7 space-y-6 ${
+            className={`rounded-3xl border p-4 sm:p-7 space-y-6 ${
               isDark
                 ? 'bg-[#001E3D] border-emerald-500/40 text-white'
                 : 'bg-white border-emerald-400 text-slate-900 shadow-lg'
             }`}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-700/20">
-              <div>
+              <div className="min-w-0">
                 <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-500">
                   Nivel VIP Ejecutivo · Plan Completo AsExiA | ConfIA360
                 </div>
@@ -1165,12 +1086,12 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
                 </h4>
               </div>
 
-              <div className="min-w-[240px]">
+              <div className="w-full sm:w-auto sm:min-w-[240px] min-w-0">
                 <label className="block text-[11px] font-bold mb-1">Objetivo estratégico prioritario</label>
                 <select
                   value={vipFocusGoal}
                   onChange={(e) => setVipFocusGoal(e.target.value)}
-                  className={`w-full px-3 py-2 rounded-xl border text-xs outline-none cursor-pointer ${
+                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl border text-base sm:text-xs outline-none cursor-pointer ${
                     isDark
                       ? 'bg-[#001428] border-[#0284C7]/30 text-white'
                       : 'bg-slate-50 border-slate-300 text-slate-900'
@@ -1185,13 +1106,13 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
               </div>
             </div>
 
-            <div className="grid lg:grid-cols-12 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* 9 Success KPIs */}
-              <div className="lg:col-span-6 space-y-3">
+              <div className="lg:col-span-6 min-w-0 space-y-3">
                 <div className="text-xs font-extrabold uppercase tracking-wider text-sky-500">
                   9 Indicadores de Éxito Proyectados
                 </div>
-                <div className="grid sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {diagnosticEval.successKpis.map((kpi, idx) => (
                     <div
                       key={idx}
@@ -1211,12 +1132,12 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
               </div>
 
               {/* ConfIA360 6 Services Catalog + 7 Acting Principles */}
-              <div className="lg:col-span-6 space-y-4">
+              <div className="lg:col-span-6 min-w-0 space-y-4">
                 <div>
                   <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-500 mb-2.5">
                     Catálogo de Servicios ConfIA360
                   </div>
-                  <div className="grid sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {CONFIA360_SERVICES.map((svc) => {
                       const isRecommended = prioritizedServiceIds.has(svc.id);
                       return (
@@ -1303,18 +1224,18 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
             <button
               type="button"
               onClick={handleDownloadHtmlDossier}
               disabled={isSaving}
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition cursor-pointer ${
+              className={`min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 isDark
                   ? 'bg-[#001428] border-[#0284C7]/35 text-slate-200 hover:text-white hover:bg-[#002855]'
                   : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100 shadow-sm'
               }`}
             >
-              <Download className="w-3.5 h-3.5 text-sky-500" />
+              <Download className="w-3.5 h-3.5 text-sky-500 shrink-0" />
               <span>Descargar Dossier HTML / PDF</span>
             </button>
 
@@ -1322,13 +1243,13 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
               type="button"
               onClick={handleDownloadTxtDossier}
               disabled={isSaving}
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition cursor-pointer ${
+              className={`min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 isDark
                   ? 'bg-[#001428] border-[#0284C7]/35 text-slate-200 hover:text-white hover:bg-[#002855]'
                   : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100 shadow-sm'
               }`}
             >
-              <Download className="w-3.5 h-3.5 text-emerald-500" />
+              <Download className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
               <span>Resumen TXT</span>
             </button>
 
@@ -1336,9 +1257,9 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
               type="button"
               onClick={() => handleShareDiagnosticChannel('whatsapp')}
               disabled={isSaving}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-500 flex items-center gap-1.5 transition cursor-pointer"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-500 flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
-              <MessageSquare className="w-3.5 h-3.5" />
+              <MessageSquare className="w-3.5 h-3.5 shrink-0" />
               <span>Enviar por WhatsApp</span>
             </button>
 
@@ -1346,24 +1267,26 @@ export const ConfIA360DiagnosticSection: React.FC<ConfIA360DiagnosticSectionProp
               type="button"
               onClick={() => handleShareDiagnosticChannel('email')}
               disabled={isSaving}
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition cursor-pointer ${
+              className={`min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 isDark
                   ? 'bg-[#001428] border-[#0284C7]/35 text-sky-400 hover:bg-[#002855]'
                   : 'bg-white border-slate-300 text-blue-700 hover:bg-slate-100 shadow-sm'
               }`}
             >
-              <Mail className="w-3.5 h-3.5" />
+              <Mail className="w-3.5 h-3.5 shrink-0" />
               <span>Enviar por Email</span>
             </button>
 
             <button
               type="button"
               onClick={handleBookFromDiagnostic}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white text-xs font-extrabold flex items-center gap-2 shadow-md shadow-emerald-500/20 cursor-pointer"
+              className="min-h-[48px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md shadow-emerald-500/20 cursor-pointer"
             >
-              <Calendar className="w-4 h-4" />
+              <Calendar className="w-4 h-4 shrink-0" />
               <span>Revisar diagnóstico en sesión gratuita</span>
             </button>
+          </div>
+        </div>
           </div>
         </div>
       </div>

@@ -100,11 +100,11 @@ export const TestimonialsSection: React.FC = () => {
         </div>
 
         {/* Testimonials Grid */}
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {testimonials.map((t, idx) => (
             <div
               key={idx}
-              className={`p-5 sm:p-7 rounded-3xl border transition duration-300 shadow-xl flex flex-col justify-between group ${
+              className={`min-w-0 p-4 sm:p-7 rounded-3xl border transition duration-300 shadow-xl flex flex-col justify-between group ${
                 isDark
                   ? 'bg-gradient-to-br from-[#001E3D] via-[#001833] to-[#001428] border-[#0284C7]/25 hover:border-emerald-500/40 shadow-[0_10px_30px_rgba(0,0,0,0.3)]'
                   : 'bg-white border-slate-200/90 hover:border-emerald-400 shadow-[0_8px_30px_rgba(0,0,0,0.06)]'
@@ -117,16 +117,16 @@ export const TestimonialsSection: React.FC = () => {
                     isDark ? 'border-[#0284C7]/20' : 'border-slate-100'
                   }`}
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">{t.avatar}</span>
-                    <div>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-2xl shrink-0">{t.avatar}</span>
+                    <div className="min-w-0">
                       <div
                         className={`text-sm font-extrabold flex items-center gap-1.5 ${
                           isDark ? 'text-white' : 'text-[#001E3D]'
                         }`}
                       >
-                        {t.name}
-                        <CheckCircle2 className="w-3.5 h-3.5 text-blue-500" />
+                        <span className="truncate">{t.name}</span>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                       </div>
                       <div
                         className={`text-[11px] ${

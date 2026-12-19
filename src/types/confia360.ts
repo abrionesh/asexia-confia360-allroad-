@@ -1,9 +1,9 @@
-import {
+import type {
   RoiSectorId,
   CompanySizeId,
   RoiUserInputs,
   RoiCalculationResult,
-} from './roi';
+} from './roi.ts';
 
 export type DiagnosticTier = 'base' | 'pro' | 'vip';
 
@@ -13,6 +13,8 @@ export type CrmSource =
   | 'captaglobal'
   | 'booking-web'
   | 'proposal-comparator'
+  | 'contacto-web'
+  | 'registro-web'
   | 'chat-ia';
 
 export type CrmStage =
@@ -1144,6 +1146,14 @@ export interface CaptaGlobalConfig {
   updatedAt: string;
 }
 
+export interface CrmTouchpoint {
+  id: string;
+  channel: CrmSource;
+  actionLabel: string;
+  detail?: string;
+  createdAt: string;
+}
+
 export interface CrmClient {
   id: string;
   name: string;
@@ -1155,6 +1165,7 @@ export interface CrmClient {
   phone: string;
   email: string;
   primarySource: CrmSource;
+  entryChannel?: CrmSource;
   createdAt: string;
   updatedAt: string;
 }
@@ -1164,6 +1175,7 @@ export interface CrmOpportunity {
   clientId: string;
   title: string;
   source: CrmSource;
+  entryChannel?: CrmSource;
   stage: CrmStage;
   diagnosticTier: DiagnosticTier;
   assignedOwner: string;
@@ -1176,6 +1188,7 @@ export interface CrmOpportunity {
     editedByAdmin?: boolean;
   };
   diagnosticResult?: DiagnosticResult;
+  touchpoints?: CrmTouchpoint[];
   deliverables: CrmDeliverable[];
   proposals: CrmProposal[];
   communications: CrmCommunication[];
@@ -1206,6 +1219,8 @@ export const SOURCE_LABELS: Record<CrmSource, string> = {
   captaglobal: 'ConfIA360 CaptaGlobal',
   'booking-web': 'Reserva Web',
   'proposal-comparator': 'Comparador Propuestas',
+  'contacto-web': 'Formulario Contacto',
+  'registro-web': 'Alta Ficha Web',
   'chat-ia': 'Agente IA Chat',
 };
 

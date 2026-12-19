@@ -32,12 +32,17 @@ import {
   Phone,
   Mail,
   AlertTriangle,
+  Lock,
+  Unlock,
 } from 'lucide-react';
 import {
+  CrmClient,
+  CrmOpportunity,
   LeadProfile,
 } from '../types/confia360';
 import { useTheme } from '../context/ThemeContext';
 import { InfoPopover } from './InfoPopover';
+import { LeadProfileGate } from './LeadProfileGate';
 import {
   RoiConfig,
   RoiSectorId,
@@ -70,6 +75,14 @@ interface RoiCalculatorSectionProps {
   onCompareWithRoi: (context: RoiSubmissionContext) => void;
   leadProfile?: LeadProfile;
   onLeadProfileChange?: (next: LeadProfile) => void;
+  isProfileUnlocked: boolean;
+  crmOpportunity?: CrmOpportunity | null;
+  onProfileRegistered: (result: {
+    client: CrmClient;
+    opportunity: CrmOpportunity;
+    profile: LeadProfile;
+  }) => void;
+  onOpenMyFicha: () => void;
   fromCaptaGlobal?: boolean;
   onRoiSnapshotChange?: (snapshot: {
     inputs: RoiUserInputs;
@@ -94,6 +107,10 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
   onCompareWithRoi,
   leadProfile,
   onLeadProfileChange,
+  isProfileUnlocked,
+  crmOpportunity,
+  onProfileRegistered,
+  onOpenMyFicha,
   fromCaptaGlobal = false,
   onRoiSnapshotChange,
   onCrmSaved,
@@ -116,6 +133,16 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
   const [isViewerHovered, setIsViewerHovered] = useState(false);
   const [isExploded3D, setIsExploded3D] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [isDesktop3D, setIsDesktop3D] = useState<boolean>(
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+
+  useEffect(() => {
+    const checkViewport = () => setIsDesktop3D(window.innerWidth >= 1024);
+    checkViewport();
+    window.addEventListener('resize', checkViewport);
+    return () => window.removeEventListener('resize', checkViewport);
+  }, []);
 
   // CRM 6-Field Capture Modal State
   const [isLeadModalOpen, setIsLeadModalOpen] = useState(false);
@@ -151,12 +178,12 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
     }
   }, [config]);
 
-  // Subtle organic 3D idle motion when pointer is outside viewer
+  // Subtle organic 3D idle motion on desktop viewports only
   useEffect(() => {
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (isViewerHovered || reduced) return;
+    if (!isDesktop3D || isViewerHovered || reduced) return;
     let phase = 0;
     const timer = setInterval(() => {
       phase += 0.03;
@@ -164,7 +191,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
       setTiltY(3.5 + Math.sin(phase) * 2.5);
     }, 55);
     return () => clearInterval(timer);
-  }, [isViewerHovered]);
+  }, [isDesktop3D, isViewerHovered]);
 
   const handleSelectSector = (sectorId: RoiSectorId) => {
     const nextSector = config.sectors[sectorId];
@@ -380,6 +407,9 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
           phone: profile.phone.trim(),
           email: profile.email.trim(),
           source: fromCaptaGlobal ? 'captaglobal' : 'roi-calculator',
+          opportunityId: crmOpportunity?.id,
+          actionLabel: 'Simulación Calculadora ROI',
+          actionDetail: `+${results.annualNetBenefit.toLocaleString('es-ES')} €/año (${results.savedHoursWeek} h/sem)`,
           roiInputs: {
             ...inputs,
             sectorId: profile.sectorId || inputs.sectorId,
@@ -403,6 +433,13 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
         return false;
       }
       onLeadProfileChange?.(profile);
+      if (data.client && data.opportunity) {
+        onProfileRegistered({
+          client: data.client,
+          opportunity: data.opportunity,
+          profile,
+        });
+      }
       onCrmSaved?.();
       setCrmSavedNotice(
         `Simulación guardada en CRM (#${data.opportunity?.id || 'CRM'}) para ${profile.companyName}${
@@ -584,8 +621,100 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
           </p>
         </div>
 
-        {/* Sector Selector Bar */}
-        <div className="flex flex-wrap items-center justify-center gap-2 mb-6 sm:mb-8">
+        {/* Step 1: Integrated 6-Field Business Gate or Active Ficha Strip */}
+        <div className="mb-6 sm:mb-8">
+          {!isProfileUnlocked ? (
+            <LeadProfileGate
+              roiConfig={config}
+              leadProfile={
+                leadProfile || {
+                  name: '',
+                  companyName: '',
+                  sectorId: inputs.sectorId,
+                  companySizeId: inputs.companySizeId,
+                  postalCode: '',
+                  phone: '',
+                  email: '',
+                }
+              }
+              onLeadProfileChange={onLeadProfileChange || (() => {})}
+              entrySource={fromCaptaGlobal ? 'captaglobal' : 'roi-calculator'}
+              toolTitle="Paso 1 · Datos de tu empresa para calcular tu ROI real"
+              toolSubtitle="Introduce los 6 datos básicos para adaptar las medias por sector, abrir tu ficha en CRM y desbloquear el simulador 3D y el Diagnóstico ConfIA360."
+              submitLabel="Activar ficha y calcular ROI"
+              onRegistered={onProfileRegistered}
+            />
+          ) : (
+            <div
+              className={`rounded-3xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
+                isDark
+                  ? 'bg-[#001E3D] border-emerald-500/40 text-white'
+                  : 'bg-emerald-50/60 border-emerald-300 text-slate-900'
+              }`}
+            >
+              <div className="space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-500">
+                  <Unlock className="w-3.5 h-3.5" />
+                  <span>Ficha Activa en Calculadora ROI</span>
+                  {crmOpportunity?.id && (
+                    <span className="font-mono normal-case text-sky-500">#{crmOpportunity.id}</span>
+                  )}
+                </div>
+                <div className="text-sm font-black">
+                  {leadProfile?.companyName}{' '}
+                  <span className={`font-normal text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                    · {leadProfile?.name} · {currentSector.shortName} ({currentSizeProfile.shortLabel}) · CP {leadProfile?.postalCode}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onOpenMyFicha}
+                className={`px-4 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                  isDark
+                    ? 'bg-[#001428] border-[#0284C7]/35 text-slate-200 hover:text-white'
+                    : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100'
+                }`}
+              >
+                <User className="w-3.5 h-3.5 text-sky-500" />
+                <span>Ver / editar Mi Ficha</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Locked Preview Banner when Step 1 is pending */}
+        {!isProfileUnlocked && (
+          <div
+            className={`mb-6 rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              isDark
+                ? 'bg-[#001E3D]/95 border-amber-500/40 text-amber-300'
+                : 'bg-amber-50 border-amber-300 text-amber-900'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 text-xs font-bold">
+              <Lock className="w-4 h-4 text-amber-500 shrink-0" />
+              <span>
+                Simulador ROI 3D bloqueado: completa los 6 datos del Paso 1 arriba para calcular tu ahorro en horas y euros.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenMyFicha}
+              className="text-xs font-extrabold underline cursor-pointer shrink-0"
+            >
+              ¿Ya tienes ficha? Recupérala aquí
+            </button>
+          </div>
+        )}
+
+        <div
+          className={!isProfileUnlocked ? 'opacity-45 pointer-events-none select-none' : ''}
+          aria-hidden={!isProfileUnlocked}
+        >
+        {/* Sector Selector Bar (1-row horizontal swipe on mobile) */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:justify-center mb-6 sm:mb-8 w-full max-w-full">
           {SECTOR_ORDER.map((secId) => {
             const sec = config.sectors[secId];
             if (!sec) return null;
@@ -596,7 +725,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                 key={secId}
                 type="button"
                 onClick={() => handleSelectSector(secId)}
-                className={`px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer border ${
+                className={`min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer border ${
                   isSelected
                     ? 'bg-gradient-to-r from-blue-600 to-emerald-500 text-white border-transparent shadow-md shadow-emerald-500/20'
                     : isDark
@@ -612,10 +741,10 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
         </div>
 
         {/* Main 2-Column Interactive Grid */}
-        <div className="grid lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
           {/* LEFT COLUMN: Sector-Adapted ROI Sliders & Controls */}
           <div
-            className={`lg:col-span-6 rounded-3xl border p-5 sm:p-7 flex flex-col justify-between transition-colors ${
+            className={`lg:col-span-6 min-w-0 w-full overflow-hidden rounded-3xl border p-4 sm:p-7 flex flex-col justify-between transition-colors ${
               isDark
                 ? 'bg-[#001E3D] border-[#0284C7]/30 text-white shadow-xl'
                 : 'bg-white border-slate-200 text-slate-900 shadow-lg'
@@ -675,7 +804,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                 <div
                   role="radiogroup"
                   aria-label="Tamaño de empresa"
-                  className={`grid grid-cols-3 gap-1.5 p-1 rounded-xl border ${
+                  className={`grid grid-cols-3 gap-1 sm:gap-1.5 p-1 rounded-xl border w-full ${
                     isDark ? 'bg-[#001428] border-[#0284C7]/25' : 'bg-slate-100 border-slate-200'
                   }`}
                 >
@@ -689,7 +818,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                         role="radio"
                         aria-checked={isSelected}
                         onClick={() => handleSelectCompanySize(sizeId)}
-                        className={`px-2.5 py-2 rounded-lg text-xs transition flex flex-col items-center justify-center text-center cursor-pointer min-h-[44px] ${
+                        className={`min-w-0 px-1.5 sm:px-2.5 py-2 rounded-lg text-[11px] sm:text-xs transition flex flex-col items-center justify-center text-center cursor-pointer min-h-[44px] ${
                           isSelected
                             ? isDark
                               ? 'bg-[#002855] text-white font-bold border border-emerald-500/40 shadow-sm'
@@ -699,9 +828,9 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                             : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 border border-transparent'
                         }`}
                       >
-                        <span className="whitespace-nowrap">{sizeItem.shortLabel}</span>
+                        <span className="truncate max-w-full">{sizeItem.shortLabel}</span>
                         <span
-                          className={`text-[10px] font-mono tabular-nums whitespace-nowrap ${
+                          className={`text-[10px] leading-tight font-mono tabular-nums ${
                             isSelected
                               ? 'text-emerald-500'
                               : isDark
@@ -754,11 +883,11 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
               </div>
 
               {/* 1. Team Size & Hourly Cost */}
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <label htmlFor="roi-team-size" className="font-semibold flex items-center gap-1.5 truncate">
+                      <label htmlFor="roi-team-size" className="font-semibold flex items-center gap-1.5">
                         <Users className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                         <span>Personas en gestión</span>
                       </label>
@@ -796,10 +925,10 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs gap-2">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-center justify-between text-xs gap-2 min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <label htmlFor="roi-hourly-cost" className="font-semibold flex items-center gap-1.5 truncate">
+                      <label htmlFor="roi-hourly-cost" className="font-semibold flex items-center gap-1.5">
                         <Euro className="w-3.5 h-3.5 text-sky-500 shrink-0" />
                         <span>Coste/hora equipo</span>
                       </label>
@@ -828,10 +957,10 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
               </div>
 
               {/* 2. Weekly Manual Hours: Attention/Calls/WhatsApp */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <label htmlFor="roi-comm-hours" className="font-semibold truncate">
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex items-start justify-between gap-2 text-xs min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                    <label htmlFor="roi-comm-hours" className="font-semibold leading-snug">
                       Horas/semana en llamadas, WhatsApp y citas
                     </label>
                     <InfoPopover
@@ -854,7 +983,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                   onChange={(e) => updateInput('commHoursPerWeek', Number(e.target.value))}
                   className="w-full h-2.5 rounded-lg accent-emerald-500 cursor-pointer"
                 />
-                <div className={`flex justify-between text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                <div className={`flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   <span>Atención manual repetitiva</span>
                   <span className="font-mono tabular-nums">
                     Automatizable ~{Math.round(results.effectiveCommRate * 100)}%
@@ -863,10 +992,10 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
               </div>
 
               {/* 3. Weekly Manual Hours: Admin/Invoicing/Contracts */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <label htmlFor="roi-admin-hours" className="font-semibold truncate">
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex items-start justify-between gap-2 text-xs min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                    <label htmlFor="roi-admin-hours" className="font-semibold leading-snug">
                       Horas/semana en facturas, papeleo y gestión
                     </label>
                     <InfoPopover
@@ -889,7 +1018,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                   onChange={(e) => updateInput('adminHoursPerWeek', Number(e.target.value))}
                   className="w-full h-2.5 rounded-lg accent-blue-500 cursor-pointer"
                 />
-                <div className={`flex justify-between text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                <div className={`flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   <span>Tareas administrativas y cumplimiento</span>
                   <span className="font-mono tabular-nums">
                     Automatizable ~{Math.round(results.effectiveAdminRate * 100)}%
@@ -898,11 +1027,11 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
               </div>
 
               {/* 4. Missed Inquiries / No-Shows & Average Ticket */}
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <label htmlFor="roi-missed-leads" className="font-semibold truncate">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-start justify-between text-xs gap-2 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                      <label htmlFor="roi-missed-leads" className="font-semibold leading-snug">
                         Consultas o citas perdidas/sem
                       </label>
                       <InfoPopover
@@ -911,7 +1040,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                         impact={`Estimamos recuperar un ${Math.round(results.effectiveLeadRecoveryRate * 100)}% mediante respuesta 24/7 y recordatorios, multiplicado por una tasa de cierre conservadora del ${Math.round(currentSector.closingMultiplier * 100)}%.`}
                       />
                     </div>
-                    <span className="font-mono tabular-nums font-bold text-amber-500 shrink-0">
+                    <span className="font-mono tabular-nums font-bold text-amber-500 whitespace-nowrap shrink-0">
                       {inputs.missedLeadsPerWeek} / sem
                     </span>
                   </div>
@@ -927,10 +1056,10 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <label htmlFor="roi-avg-ticket" className="font-semibold truncate">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-start justify-between text-xs gap-2 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                      <label htmlFor="roi-avg-ticket" className="font-semibold leading-snug">
                         Valor medio cliente (€)
                       </label>
                       <InfoPopover
@@ -940,7 +1069,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                         align="right"
                       />
                     </div>
-                    <span className="font-mono tabular-nums font-bold text-emerald-500 shrink-0">
+                    <span className="font-mono tabular-nums font-bold text-emerald-500 whitespace-nowrap shrink-0">
                       {inputs.avgTicket.toLocaleString('es-ES')} €
                     </span>
                   </div>
@@ -958,10 +1087,10 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
               </div>
 
               {/* 5. Sector-Specific Direct Savings */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <label htmlFor="roi-extra-savings" className="font-semibold truncate">
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex items-start justify-between gap-2 text-xs min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                    <label htmlFor="roi-extra-savings" className="font-semibold leading-snug">
                       {currentSector.sectorExtraLabel}
                     </label>
                     <InfoPopover
@@ -1031,29 +1160,29 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
           </div>
 
           {/* RIGHT COLUMN: Connected 3-Layer 3D Viewer + Break-Even + Dynamic CTAs */}
-          <div className="lg:col-span-6 flex flex-col justify-between gap-5">
+          <div className="lg:col-span-6 min-w-0 w-full flex flex-col justify-between gap-5">
             {/* 3D Interactive Stage */}
             <div
               ref={viewerRef}
               onMouseEnter={() => setIsViewerHovered(true)}
               onMouseMove={handleViewerMouseMove}
               onMouseLeave={handleViewerMouseLeave}
-              className="perspective-1200 relative flex-1 flex flex-col justify-center"
+              className={`${isDesktop3D ? 'perspective-1200' : ''} relative flex-1 flex flex-col justify-center min-w-0 w-full`}
             >
-              {/* Top 3D Control & Export Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-1">
+              {/* Top Control & Export Strip */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5 px-1">
                 <div className={`text-xs font-semibold flex items-center gap-2 min-w-0 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                   <Sparkles className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                   <span className="truncate">
-                    Visor 3D en vivo · {currentSizeProfile.label} ({currentSizeProfile.headcountRange})
+                    {isDesktop3D ? 'Visor 3D en vivo' : 'Resumen ROI en vivo'} · {currentSizeProfile.label} ({currentSizeProfile.headcountRange})
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="grid grid-cols-3 sm:flex items-center gap-1.5 w-full sm:w-auto shrink-0">
                   <button
                     type="button"
                     onClick={handleCopySummary}
                     title="Copiar resumen del cálculo"
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                    className={`min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
                       copiedSummary
                         ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-500'
                         : isDark
@@ -1069,42 +1198,44 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                     onClick={() => initiateRoiSaveOrDownload('save')}
                     disabled={isSavingToCrm}
                     title="Guardar simulación en el sistema CRM"
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                    className={`min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
                       isDark
                         ? 'bg-[#001E3D] border-emerald-500/35 text-emerald-400 hover:text-white'
                         : 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
                     }`}
                   >
-                    <Save className="w-3.5 h-3.5" />
-                    <span>{isSavingToCrm ? 'Guardando...' : 'Guardar CRM'}</span>
+                    <Save className="w-3.5 h-3.5 shrink-0" />
+                    <span>{isSavingToCrm ? 'Guardando...' : 'Guardar'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleDownloadReport}
                     title="Descargar informe ROI completo"
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                    className={`min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
                       isDark
                         ? 'bg-[#001E3D] border-[#0284C7]/30 text-slate-300 hover:text-white'
                         : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
-                    <Download className="w-3.5 h-3.5 text-sky-500" />
-                    <span className="hidden sm:inline">Informe</span>
+                    <Download className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                    <span>Informe</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsExploded3D(!isExploded3D)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                      isExploded3D
-                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-500'
-                        : isDark
-                        ? 'bg-[#001E3D] border-[#0284C7]/30 text-slate-300 hover:text-white'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Layers className="w-3.5 h-3.5 text-emerald-500" />
-                    <span>{isExploded3D ? 'Vista integrada' : 'Separar capas 3D'}</span>
-                  </button>
+                  {isDesktop3D && (
+                    <button
+                      type="button"
+                      onClick={() => setIsExploded3D(!isExploded3D)}
+                      className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                        isExploded3D
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-500'
+                          : isDark
+                          ? 'bg-[#001E3D] border-[#0284C7]/30 text-slate-300 hover:text-white'
+                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Layers className="w-3.5 h-3.5 text-emerald-500" />
+                      <span>{isExploded3D ? 'Vista integrada' : 'Separar capas 3D'}</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1126,32 +1257,40 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                 </div>
               )}
 
-              {/* 3D Transform Wrapper */}
+              {/* 3D Transform Wrapper (Desktop only; flat crisp layout on mobile/tablet) */}
               <div
-                style={{
-                  transform: `rotateX(${tiltX}deg) rotateY(${tiltY}deg)`,
-                  transformStyle: 'preserve-3d',
-                  transition: isViewerHovered
-                    ? 'transform 0.12s ease-out'
-                    : 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
-                }}
+                style={
+                  isDesktop3D
+                    ? {
+                        transform: `rotateX(${tiltX}deg) rotateY(${tiltY}deg)`,
+                        transformStyle: 'preserve-3d',
+                        transition: isViewerHovered
+                          ? 'transform 0.12s ease-out'
+                          : 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
+                      }
+                    : undefined
+                }
                 className="relative will-change-transform space-y-3"
               >
                 {/* LAYER 1 (BACK DEPTH): Volumetric Weekly Workload Comparison */}
                 <div
-                  style={{
-                    transform: isExploded3D
-                      ? 'translateZ(-62px) translateY(-10px) scale(0.94)'
-                      : 'translateZ(-24px) scale(0.97)',
-                    transition: 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
-                  }}
+                  style={
+                    isDesktop3D
+                      ? {
+                          transform: isExploded3D
+                            ? 'translateZ(-62px) translateY(-10px) scale(0.94)'
+                            : 'translateZ(-24px) scale(0.97)',
+                          transition: 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
+                        }
+                      : undefined
+                  }
                   className={`rounded-2xl border p-4 sm:p-5 transition-colors ${
                     isDark
                       ? 'bg-[#001428] border-[#0284C7]/30 text-slate-200'
                       : 'bg-slate-100 border-slate-200 text-slate-800'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs mb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-3">
                     <span className="font-bold">01. Carga operativa semanal comparada</span>
                     <span className="font-mono tabular-nums font-bold text-emerald-500">
                       -{results.timeReductionPercent}% trabajo manual
@@ -1161,11 +1300,11 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                   {/* 3D Volumetric Extruded Comparison Bars */}
                   <div className="space-y-3 text-xs">
                     <div>
-                      <div className="flex justify-between mb-1">
+                      <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 mb-1">
                         <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>
                           Situación actual ({manualCommShare}% atención / {100 - manualCommShare}% gestión)
                         </span>
-                        <span className="font-mono tabular-nums font-semibold">
+                        <span className="font-mono tabular-nums font-semibold shrink-0">
                           {results.manualHoursWeek} h/sem
                         </span>
                       </div>
@@ -1175,11 +1314,11 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                     </div>
 
                     <div>
-                      <div className="flex justify-between mb-1">
+                      <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 mb-1">
                         <span className="font-semibold text-emerald-500">
                           Con sistema conectado Asexia
                         </span>
-                        <span className="font-mono tabular-nums font-bold text-emerald-500">
+                        <span className="font-mono tabular-nums font-bold text-emerald-500 shrink-0">
                           {results.remainingHoursWeek} h/sem restantes
                         </span>
                       </div>
@@ -1195,12 +1334,16 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
 
                 {/* LAYER 2 (MID DEPTH): 12-Month Cumulative Break-Even Curve */}
                 <div
-                  style={{
-                    transform: isExploded3D
-                      ? 'translateZ(10px) scale(0.98)'
-                      : 'translateZ(4px) scale(0.99)',
-                    transition: 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
-                  }}
+                  style={
+                    isDesktop3D
+                      ? {
+                          transform: isExploded3D
+                            ? 'translateZ(10px) scale(0.98)'
+                            : 'translateZ(4px) scale(0.99)',
+                          transition: 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
+                        }
+                      : undefined
+                  }
                   className={`rounded-2xl border p-4 transition-colors ${
                     isDark
                       ? 'bg-[#001833]/95 border-[#0284C7]/25 text-slate-200 shadow-lg'
@@ -1286,17 +1429,21 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
 
                 {/* LAYER 3 (FRONT DEPTH): Executive ROI & Time Savings Card with Dynamic Glare */}
                 <div
-                  style={{
-                    transform: isExploded3D ? 'translateZ(56px) translateY(8px)' : 'translateZ(28px)',
-                    boxShadow: isDark
-                      ? `${-tiltY * 1.3}px ${18 + tiltX}px 48px rgba(0, 10, 30, 0.72)`
-                      : `${-tiltY}px ${14 + tiltX}px 36px rgba(15, 23, 42, 0.14)`,
-                    transition: 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease',
-                  }}
-                  className={`relative overflow-hidden rounded-3xl border p-5 sm:p-7 transition-colors ${
+                  style={
+                    isDesktop3D
+                      ? {
+                          transform: isExploded3D ? 'translateZ(56px) translateY(8px)' : 'translateZ(28px)',
+                          boxShadow: isDark
+                            ? `${-tiltY * 1.3}px ${18 + tiltX}px 48px rgba(0, 10, 30, 0.72)`
+                            : `${-tiltY}px ${14 + tiltX}px 36px rgba(15, 23, 42, 0.14)`,
+                          transition: 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease',
+                        }
+                      : undefined
+                  }
+                  className={`relative overflow-hidden rounded-3xl border p-4 sm:p-7 transition-colors ${
                     isDark
                       ? 'bg-[#001E3D] border-emerald-500/40 text-white'
-                      : 'bg-white border-emerald-300 text-slate-900'
+                      : 'bg-white border-emerald-300 text-slate-900 shadow-md'
                   }`}
                 >
                   {/* Dynamic Pointer Specular Light Sheen */}
@@ -1347,8 +1494,8 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                     </div>
                   </div>
 
-                  {/* Financial Metrics Breakdown (Clean 2x2 Grid with Hairline Dividers) */}
-                  <div className="grid grid-cols-2 gap-4 py-5 border-b border-slate-700/20">
+                  {/* Financial Metrics Breakdown (Clean responsive grid with Hairline Dividers) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 py-4 sm:py-5 border-b border-slate-700/20">
                     <div>
                       <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                         Ahorro operativo / mes
@@ -1396,7 +1543,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                   <div className="pt-5 space-y-3">
                     {enabledCtas.length > 0 ? (
                       <>
-                        <div className="text-xs font-bold flex items-center justify-between gap-2">
+                        <div className="text-xs font-bold flex flex-wrap items-center justify-between gap-2">
                           <span>Siguiente paso con tu cálculo</span>
                           <span className={`text-[11px] font-normal ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                             Inversión ref. {results.estimatedMonthlyCost} €/mes
@@ -1405,8 +1552,8 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                         </div>
 
                         <div
-                          className={`grid gap-2.5 ${
-                            enabledCtas.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+                          className={`grid grid-cols-1 gap-2.5 ${
+                            enabledCtas.length === 1 ? '' : 'sm:grid-cols-2'
                           }`}
                         >
                           {enabledCtas.map((cta, index) => {
@@ -1419,7 +1566,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                                 type="button"
                                 onClick={() => handleCtaClick(cta.id)}
                                 title={cta.sublabel}
-                                className={`px-4 py-3 rounded-xl text-xs font-bold transition flex items-center justify-between gap-2 cursor-pointer text-left ${
+                                className={`min-h-[44px] px-4 py-3 rounded-xl text-xs font-bold transition flex items-center justify-between gap-2 cursor-pointer text-left min-w-0 ${
                                   isPrimary
                                     ? 'bg-gradient-to-r from-blue-600 via-sky-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white shadow-lg shadow-emerald-500/20 sm:col-span-2'
                                     : isDark
@@ -1477,7 +1624,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
             </span>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {comparisonBySize.map(({ sizeId, profile, calc }) => {
               const isCurrent = inputs.companySizeId === sizeId;
               return (
@@ -1554,20 +1701,21 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
             <button
               type="button"
               onClick={() => initiateRoiSaveOrDownload('diagnostic')}
-              className="px-5 py-3 rounded-xl bg-gradient-to-r from-sky-600 to-emerald-500 hover:from-sky-500 hover:to-emerald-400 text-white text-xs font-extrabold flex items-center gap-2 shrink-0 shadow-md cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] px-5 py-3 rounded-xl bg-gradient-to-r from-sky-600 to-emerald-500 hover:from-sky-500 hover:to-emerald-400 text-white text-xs font-extrabold flex items-center justify-center gap-2 shrink-0 shadow-md cursor-pointer"
             >
               <span>Continuar con Diagnóstico ConfIA360</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
         )}
+        </div>
       </div>
 
       {/* 6-Field Business Profile Capture Modal for ROI Persistence */}
       {isLeadModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4 backdrop-blur-sm">
           <div
-            className={`w-full max-w-lg rounded-3xl border p-5 sm:p-6 shadow-2xl space-y-4 ${
+            className={`w-full max-w-lg rounded-3xl border p-4 sm:p-6 shadow-2xl max-h-[90dvh] overflow-y-auto space-y-4 ${
               isDark
                 ? 'bg-[#001428] border-[#0284C7]/35 text-white'
                 : 'bg-white border-slate-200 text-slate-900'
@@ -1588,7 +1736,8 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
               <button
                 type="button"
                 onClick={() => setIsLeadModalOpen(false)}
-                className={`p-1.5 rounded-lg border cursor-pointer ${
+                aria-label="Cerrar modal"
+                className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border cursor-pointer ${
                   isDark ? 'border-slate-700 text-slate-400 hover:text-white' : 'border-slate-200 text-slate-500'
                 }`}
               >
@@ -1614,7 +1763,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
               }}
               className="space-y-3 text-xs"
             >
-              <div className="grid sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold mb-1">Nombre *</label>
                   <div className="relative">
@@ -1625,7 +1774,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                       placeholder="Ej. Carlos Barrena"
                       value={modalDraft.name}
                       onChange={(e) => setModalDraft({ ...modalDraft, name: e.target.value })}
-                      className={`w-full pl-9 pr-3 py-2 rounded-xl border ${
+                      className={`w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl border text-base sm:text-xs ${
                         isDark ? 'bg-[#001E3D] border-[#0284C7]/30 text-white' : 'bg-slate-50 border-slate-300'
                       }`}
                     />
@@ -1641,7 +1790,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                       placeholder="Ej. Mesón Los Olivos"
                       value={modalDraft.companyName}
                       onChange={(e) => setModalDraft({ ...modalDraft, companyName: e.target.value })}
-                      className={`w-full pl-9 pr-3 py-2 rounded-xl border ${
+                      className={`w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl border text-base sm:text-xs ${
                         isDark ? 'bg-[#001E3D] border-[#0284C7]/30 text-white' : 'bg-slate-50 border-slate-300'
                       }`}
                     />
@@ -1654,7 +1803,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                     onChange={(e) =>
                       setModalDraft({ ...modalDraft, sectorId: e.target.value as RoiSectorId })
                     }
-                    className={`w-full px-3 py-2 rounded-xl border ${
+                    className={`w-full min-h-[44px] px-3 py-2 rounded-xl border text-base sm:text-xs ${
                       isDark ? 'bg-[#001E3D] border-[#0284C7]/30 text-white' : 'bg-slate-50 border-slate-300'
                     }`}
                   >
@@ -1675,7 +1824,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                       placeholder="28901"
                       value={modalDraft.postalCode}
                       onChange={(e) => setModalDraft({ ...modalDraft, postalCode: e.target.value })}
-                      className={`w-full pl-9 pr-3 py-2 rounded-xl border font-mono ${
+                      className={`w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl border font-mono text-base sm:text-xs ${
                         isDark ? 'bg-[#001E3D] border-[#0284C7]/30 text-white' : 'bg-slate-50 border-slate-300'
                       }`}
                     />
@@ -1691,7 +1840,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                       placeholder="609 735 753"
                       value={modalDraft.phone}
                       onChange={(e) => setModalDraft({ ...modalDraft, phone: e.target.value })}
-                      className={`w-full pl-9 pr-3 py-2 rounded-xl border ${
+                      className={`w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl border text-base sm:text-xs ${
                         isDark ? 'bg-[#001E3D] border-[#0284C7]/30 text-white' : 'bg-slate-50 border-slate-300'
                       }`}
                     />
@@ -1707,7 +1856,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                       placeholder="contacto@empresa.es"
                       value={modalDraft.email}
                       onChange={(e) => setModalDraft({ ...modalDraft, email: e.target.value })}
-                      className={`w-full pl-9 pr-3 py-2 rounded-xl border ${
+                      className={`w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl border text-base sm:text-xs ${
                         isDark ? 'bg-[#001E3D] border-[#0284C7]/30 text-white' : 'bg-slate-50 border-slate-300'
                       }`}
                     />
@@ -1722,11 +1871,11 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setIsLeadModalOpen(false)}
-                  className={`px-4 py-2 rounded-xl border font-semibold cursor-pointer ${
+                  className={`min-h-[44px] px-4 py-2 rounded-xl border font-semibold cursor-pointer ${
                     isDark ? 'border-slate-700 text-slate-300' : 'border-slate-300 text-slate-700'
                   }`}
                 >
@@ -1735,7 +1884,7 @@ export const RoiCalculatorSection: React.FC<RoiCalculatorSectionProps> = ({
                 <button
                   type="submit"
                   disabled={isSavingToCrm}
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="min-h-[44px] px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>

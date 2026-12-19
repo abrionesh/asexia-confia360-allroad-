@@ -1,26 +1,27 @@
-import express, { Request, Response } from 'express';
+import express from 'express';
+import type { Request, Response } from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 import { GoogleGenAI } from '@google/genai';
 import {
   DEFAULT_ROI_CONFIG,
-  RoiConfig,
-  RoiSectorId,
-  CompanySizeId,
-  RoiCtaId,
+  type RoiConfig,
+  type RoiSectorId,
+  type CompanySizeId,
+  type RoiCtaId,
   SECTOR_ORDER,
   COMPANY_SIZE_ORDER,
   CTA_ORDER,
   cloneDefaultRoiConfig,
   calculateRoiResults,
-} from './src/types/roi';
+} from './src/types/roi.ts';
 import {
   buildDiagnosticEvaluation,
   createDefaultAreaScores,
-  CrmStoreData,
-  DiagnosticTier,
-} from './src/types/confia360';
+  type CrmStoreData,
+  type DiagnosticTier,
+} from './src/types/confia360.ts';
 import {
   buildOutboundCaptaGlobalPayload,
   loadCrmStore,
@@ -28,7 +29,7 @@ import {
   mapSizeTextToId,
   saveCrmStore,
   upsertClientAndOpportunity,
-} from './crmStore';
+} from './crmStore.ts';
 
 dotenv.config();
 
@@ -675,14 +676,21 @@ app.post('/api/bookings', (req: Request, res: Response) => {
   realTimeStats.diagnosticRequests += 1;
 
   // Also register/merge automatically inside Unified CRM
+  const crmSource =
+    source === 'contacto-web' ? ('contacto-web' as const) : ('booking-web' as const);
   const crmResult = upsertClientAndOpportunity(crmStore, roiConfigStore, {
     name: clientName,
     companyName: newBooking.companyName,
     sectorLabel: newBooking.sector,
     phone,
     email,
-    source: 'booking-web',
-    note: `Reserva web (${newBooking.date} ${newBooking.time}) · Interés: ${newBooking.serviceInterest}. ${notes || ''}`.trim(),
+    source: crmSource,
+    actionLabel:
+      crmSource === 'contacto-web' ? 'Formulario Contacto Web' : 'Cita / Diagnóstico 15-20 min',
+    actionDetail: `${newBooking.date} ${newBooking.time} · ${newBooking.serviceInterest}`,
+    note: `${crmSource === 'contacto-web' ? 'Contacto web' : 'Reserva web'} (${newBooking.date} ${
+      newBooking.time
+    }) · Interés: ${newBooking.serviceInterest}. ${notes || ''}`.trim(),
   });
   triggerAutoSyncIfEnabled(crmResult.opportunity.id);
 
@@ -690,6 +698,8 @@ app.post('/api/bookings', (req: Request, res: Response) => {
     success: true,
     message: 'Reserva registrada con éxito.',
     booking: newBooking,
+    crmClient: crmResult.client,
+    crmOpportunity: crmResult.opportunity,
   });
 });
 
@@ -731,12 +741,28 @@ app.get('/api/proposals', (_req: Request, res: Response) => {
 });
 
 app.post('/api/proposals', (req: Request, res: Response) => {
-  const { name, email, phone, company, sector, currentCompetitorBudget, details } = req.body;
+  const {
+    name,
+    email,
+    phone,
+    company,
+    sector,
+    currentCompetitorBudget,
+    competitorQuote,
+    details,
+    servicesIncluded,
+    additionalNotes,
+  } = req.body || {};
 
   if (!name || !email || !phone) {
     res.status(400).json({ error: 'Nombre, email y teléfono son requeridos.' });
     return;
   }
+
+  const resolvedBudget = String(currentCompetitorBudget || competitorQuote || 'No indicado').trim();
+  const resolvedDetails = [servicesIncluded, details, additionalNotes]
+    .filter((x) => typeof x === 'string' && x.trim().length > 0)
+    .join(' · ') || 'Solicitud de comparativa de costes y servicios.';
 
   const newProposal = {
     id: `prop-${Date.now().toString().slice(-4)}`,
@@ -745,8 +771,8 @@ app.post('/api/proposals', (req: Request, res: Response) => {
     phone,
     company: company || 'Empresa / Negocio',
     sector: sector || 'No especificado',
-    currentCompetitorBudget: currentCompetitorBudget || 'No indicado',
-    details: details || 'Solicitud de comparativa de costes y servicios.',
+    currentCompetitorBudget: resolvedBudget,
+    details: resolvedDetails,
     status: 'Recibido' as const,
     createdAt: new Date().toISOString(),
   };
@@ -761,11 +787,18 @@ app.post('/api/proposals', (req: Request, res: Response) => {
     phone,
     email,
     source: 'proposal-comparator',
-    note: `Comparativa solicitada. Presupuesto actual: ${newProposal.currentCompetitorBudget}. ${newProposal.details}`,
+    actionLabel: 'Comparador de Propuestas',
+    actionDetail: `Presupuesto competidor: ${resolvedBudget}`,
+    note: `Comparativa solicitada. Presupuesto actual: ${resolvedBudget}. ${resolvedDetails}`,
   });
   triggerAutoSyncIfEnabled(crmPropResult.opportunity.id);
 
-  res.status(201).json({ success: true, proposal: newProposal });
+  res.status(201).json({
+    success: true,
+    proposal: newProposal,
+    crmClient: crmPropResult.client,
+    crmOpportunity: crmPropResult.opportunity,
+  });
 });
 
 // 4. API: Real-time Analytics
@@ -817,6 +850,94 @@ app.get('/api/crm/overview', (_req: Request, res: Response) => {
   });
 });
 
+app.post('/api/crm/register', (req: Request, res: Response) => {
+  const {
+    name,
+    companyName,
+    sectorId,
+    sectorLabel,
+    companySizeId,
+    postalCode,
+    phone,
+    email,
+    source,
+    actionLabel,
+  } = req.body || {};
+
+  if (!name || !companyName || !phone || !email) {
+    res.status(400).json({
+      error: 'Nombre, empresa, teléfono y email son obligatorios para activar tu ficha ConfIA360.',
+    });
+    return;
+  }
+
+  const entrySource = source || 'registro-web';
+  const result = upsertClientAndOpportunity(crmStore, roiConfigStore, {
+    name: String(name),
+    companyName: String(companyName),
+    sectorId,
+    sectorLabel,
+    companySizeId,
+    postalCode: String(postalCode || ''),
+    phone: String(phone),
+    email: String(email),
+    source: entrySource,
+    initialOnly: true,
+    actionLabel: actionLabel || 'Alta inicial Ficha Cliente',
+    actionDetail: `Sector ${sectorLabel || sectorId || 'Pyme'} · CP ${postalCode || 'N/D'}`,
+    note: `Ficha registrada desde paso previo web (${entrySource}).`,
+  });
+
+  triggerAutoSyncIfEnabled(result.opportunity.id);
+
+  res.status(201).json({
+    success: true,
+    client: result.client,
+    opportunity: result.opportunity,
+    isNewClient: result.isNewClient,
+    entryChannel: result.client.entryChannel || result.opportunity.entryChannel,
+    autoSyncEnabled: Boolean(crmStore.captaGlobalConfig?.autoSyncOnIntake),
+  });
+});
+
+app.post('/api/crm/lookup', (req: Request, res: Response) => {
+  const { email, phone } = req.body || {};
+  const normEmail = String(email || '').trim().toLowerCase();
+  const normPhoneDigits = String(phone || '').replace(/\D+/g, '');
+
+  if (!normEmail || normPhoneDigits.length < 7) {
+    res.status(400).json({
+      error: 'Introduce un email válido y un teléfono con al menos 7 dígitos.',
+    });
+    return;
+  }
+
+  const matchedClient = crmStore.clients.find((c) => {
+    const emailMatches = c.email.trim().toLowerCase() === normEmail;
+    const storedDigits = c.phone.replace(/\D+/g, '');
+    const phoneMatches =
+      storedDigits === normPhoneDigits ||
+      storedDigits.slice(-9) === normPhoneDigits.slice(-9);
+    return emailMatches && phoneMatches;
+  });
+
+  if (!matchedClient) {
+    res.status(404).json({
+      error: 'No encontramos ninguna ficha registrada con esa combinación de email y teléfono.',
+    });
+    return;
+  }
+
+  const matchedOpp =
+    crmStore.opportunities.find((o) => o.clientId === matchedClient.id) || null;
+
+  res.json({
+    success: true,
+    client: matchedClient,
+    opportunity: matchedOpp,
+  });
+});
+
 app.post('/api/crm/intake', async (req: Request, res: Response) => {
   const {
     name,
@@ -835,6 +956,8 @@ app.post('/api/crm/intake', async (req: Request, res: Response) => {
     proChecklistKeys,
     vipFocusGoal,
     note,
+    actionLabel,
+    actionDetail,
     deliverable,
   } = req.body || {};
 
@@ -860,6 +983,8 @@ app.post('/api/crm/intake', async (req: Request, res: Response) => {
     proChecklistKeys,
     vipFocusGoal,
     note,
+    actionLabel,
+    actionDetail,
     deliverable,
   });
 

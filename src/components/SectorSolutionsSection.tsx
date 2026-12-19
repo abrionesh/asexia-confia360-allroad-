@@ -358,12 +358,13 @@ export const SectorSolutionsSection: React.FC<SectorSolutionsSectionProps> = ({
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-14 space-y-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
+        <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-12 space-y-3">
+          <p className="text-xs font-bold uppercase tracking-wider text-emerald-500">
             Especialización Sectorial
-          </span>
+          </p>
           <h2
-            className={`text-3xl sm:text-4xl font-black tracking-tight ${
+            style={{ textWrap: 'balance' }}
+            className={`text-2xl sm:text-4xl font-black tracking-tight ${
               isDark ? 'text-white' : 'text-[#001E3D]'
             }`}
           >
@@ -379,24 +380,25 @@ export const SectorSolutionsSection: React.FC<SectorSolutionsSectionProps> = ({
           </p>
         </div>
 
-        {/* Sector Navigation Tabs */}
-        <div className="flex flex-wrap items-center justify-center gap-2 mb-10">
+        {/* Sector Navigation Tabs (1-row horizontal swipe on mobile) */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:justify-center mb-8 sm:mb-10 w-full max-w-full">
           {sectors.map((sec, idx) => {
             const Icon = sec.icon;
             const isSelected = activeTab === idx;
             return (
               <button
                 key={sec.id}
+                type="button"
                 onClick={() => setActiveTab(idx)}
-                className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
                   isSelected
-                    ? 'bg-gradient-to-r from-blue-600 to-emerald-500 text-white shadow-lg shadow-emerald-500/20 scale-[1.03]'
+                    ? 'bg-gradient-to-r from-blue-600 to-emerald-500 text-white shadow-lg shadow-emerald-500/20'
                     : isDark
                     ? 'bg-[#001E3D] text-slate-300 hover:text-white hover:bg-[#002855] border border-[#0284C7]/25'
                     : 'bg-white text-slate-700 hover:text-black hover:bg-slate-100 border border-slate-200 shadow-sm'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-4 h-4 shrink-0" />
                 <span>{sec.shortName}</span>
               </button>
             );
@@ -405,7 +407,7 @@ export const SectorSolutionsSection: React.FC<SectorSolutionsSectionProps> = ({
 
         {/* Selected Sector Deep Breakdown Card */}
         <div
-          className={`rounded-3xl border p-4 sm:p-10 shadow-2xl transition-all duration-300 ${
+          className={`rounded-3xl border p-4 sm:p-8 shadow-2xl transition-all duration-300 ${
             isDark
               ? 'bg-[#001E3D] border-[#0284C7]/30 text-white shadow-[0_15px_40px_rgba(0,10,30,0.6)]'
               : 'bg-white border-slate-200 text-slate-900 shadow-xl'
@@ -413,15 +415,15 @@ export const SectorSolutionsSection: React.FC<SectorSolutionsSectionProps> = ({
         >
           {/* Sector Header */}
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-slate-700/40">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-emerald-500 text-white flex items-center justify-center flex-shrink-0 shadow-md">
                 <CurrentIcon className="w-6 h-6" />
               </div>
-              <div>
-                <span className="text-[11px] font-bold text-emerald-500 uppercase tracking-wider">
+              <div className="min-w-0">
+                <span className="text-[11px] font-bold text-emerald-500 uppercase tracking-wider block">
                   {currentSector.badge}
                 </span>
-                <h3 className="text-2xl sm:text-3xl font-black tracking-tight">
+                <h3 className="text-xl sm:text-3xl font-black tracking-tight leading-snug">
                   {currentSector.name}
                 </h3>
               </div>
@@ -429,10 +431,10 @@ export const SectorSolutionsSection: React.FC<SectorSolutionsSectionProps> = ({
 
             <button
               onClick={() => onOpenBooking(`Sector: ${currentSector.name}`)}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-500/20 transition cursor-pointer self-start md:self-auto"
+              className="w-full md:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-500/20 transition cursor-pointer shrink-0"
             >
               <span>Pedir diagnóstico para {currentSector.shortName}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           </div>
 
@@ -446,10 +448,10 @@ export const SectorSolutionsSection: React.FC<SectorSolutionsSectionProps> = ({
           </div>
 
           {/* 2-Column Grid: Pain Points vs. Specific Needed Solutions */}
-          <div className="grid lg:grid-cols-2 gap-4 sm:gap-8 my-6 sm:my-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-8 my-6 sm:my-8 items-start">
             {/* Left: Specific Pain Points of this Sector */}
             <div
-              className={`p-4 sm:p-6 rounded-2xl border ${
+              className={`min-w-0 p-4 sm:p-6 rounded-2xl border ${
                 isDark ? 'bg-[#001428]/80 border-rose-500/20' : 'bg-rose-50/40 border-rose-200'
               }`}
             >
@@ -475,7 +477,7 @@ export const SectorSolutionsSection: React.FC<SectorSolutionsSectionProps> = ({
 
             {/* Right: Specific Needed Solutions implemented by Asexia */}
             <div
-              className={`p-4 sm:p-6 rounded-2xl border ${
+              className={`min-w-0 p-4 sm:p-6 rounded-2xl border ${
                 isDark ? 'bg-[#001428]/80 border-emerald-500/25' : 'bg-emerald-50/50 border-emerald-200'
               }`}
             >
@@ -512,8 +514,8 @@ export const SectorSolutionsSection: React.FC<SectorSolutionsSectionProps> = ({
             <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
               Cómo se aplican las 4 líneas comerciales en {currentSector.name}:
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div className="min-w-0">
                 <strong className="text-blue-400 block text-[11px]">1. Presencia</strong>
                 <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>
                   {currentSector.commercialLinesFit.presencia}

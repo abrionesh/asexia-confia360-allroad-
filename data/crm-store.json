@@ -1,0 +1,1063 @@
+{
+  "clients": [
+    {
+      "id": "cli-101",
+      "name": "Dra. Elena Valdés",
+      "companyName": "Clínica Dental Valdés",
+      "sectorId": "clinicas",
+      "sectorLabel": "Clínicas y Salud",
+      "companySizeId": "pequena",
+      "postalCode": "28901",
+      "phone": "644987654",
+      "email": "elena@clinicavaldessalud.com",
+      "primarySource": "diagnostico-confia360",
+      "createdAt": "2026-03-19T09:40:00Z",
+      "updatedAt": "2026-11-18T16:40:50.332Z"
+    },
+    {
+      "id": "cli-102",
+      "name": "Carlos M. Barrena",
+      "companyName": "Mesón Los Olivos",
+      "sectorId": "restauracion",
+      "sectorLabel": "Restauración y Hostelería",
+      "companySizeId": "micro",
+      "postalCode": "28902",
+      "phone": "612345678",
+      "email": "carlos@mesonlosolivos.es",
+      "primarySource": "roi-calculator",
+      "createdAt": "2026-03-18T10:15:00Z",
+      "updatedAt": "2026-11-18T16:40:50.332Z"
+    },
+    {
+      "id": "cli-103",
+      "name": "Marcos Benítez",
+      "companyName": "Benítez & Asociados Asesores",
+      "sectorId": "servicios",
+      "sectorLabel": "Servicios Profesionales y Despachos",
+      "companySizeId": "pequena",
+      "postalCode": "28003",
+      "phone": "689112233",
+      "email": "marcos@benitezabogados.com",
+      "primarySource": "diagnostico-confia360",
+      "createdAt": "2026-03-19T14:20:00Z",
+      "updatedAt": "2026-11-18T16:40:50.332Z"
+    },
+    {
+      "id": "cli-104",
+      "name": "Javier Navarro",
+      "companyName": "Inmobiliaria La Reina",
+      "sectorId": "inmobiliarias",
+      "sectorLabel": "Inmobiliarias y Propiedades",
+      "companySizeId": "micro",
+      "postalCode": "28903",
+      "phone": "670334455",
+      "email": "jnavarro@inmobiliarialareina.es",
+      "primarySource": "captaglobal",
+      "createdAt": "2026-03-19T11:00:00Z",
+      "updatedAt": "2026-11-18T16:40:50.332Z"
+    }
+  ],
+  "opportunities": [
+    {
+      "id": "opp-101",
+      "clientId": "cli-101",
+      "title": "ConfIA360 Salud Pro · Clínica Dental Valdés",
+      "source": "diagnostico-confia360",
+      "stage": "diagnostico",
+      "diagnosticTier": "pro",
+      "assignedOwner": "Consultoría Asexia",
+      "nextFollowUpAt": "2026-03-25",
+      "estimatedAnnualValue": 22794,
+      "roiSimulation": {
+        "inputs": {
+          "sectorId": "clinicas",
+          "companySizeId": "pequena",
+          "teamSize": 3,
+          "commHoursPerWeek": 13,
+          "adminHoursPerWeek": 9,
+          "missedLeadsPerWeek": 5,
+          "hourlyCost": 19,
+          "avgTicket": 65,
+          "sectorExtraMonthly": 130,
+          "applyKitDigital": true
+        },
+        "results": {
+          "savedCommHoursWeek": 9.9,
+          "savedAdminHoursWeek": 6.1,
+          "savedHoursWeek": 16,
+          "savedHoursMonth": 69,
+          "savedHoursYear": 831,
+          "manualHoursWeek": 22,
+          "remainingHoursWeek": 6,
+          "timeReductionPercent": 73,
+          "effectiveCommRate": 0.76,
+          "effectiveAdminRate": 0.68,
+          "effectiveLeadRecoveryRate": 0.68,
+          "appliedSizeProfile": {
+            "id": "pequena",
+            "label": "Pequeña empresa",
+            "shortLabel": "Pequeña",
+            "headcountRange": "10–49 personas",
+            "description": "Varios turnos o departamentos con mayor volumen administrativo",
+            "timeSavingsWeight": 1,
+            "leadRecoveryWeight": 1,
+            "sectorExtraWeight": 1,
+            "investmentMultiplier": 1
+          },
+          "monthlyLaborSavings": 1316,
+          "monthlyExtraSavings": 130,
+          "monthlyOperationalSavings": 1446,
+          "recoveredLeadsMonth": 14.7,
+          "monthlyRecoveredRevenue": 621,
+          "totalMonthlyBenefit": 2067,
+          "estimatedMonthlyCost": 155,
+          "effectiveSetupCost": 150,
+          "netMonthlyBenefit": 1912,
+          "annualTotalBenefit": 24804,
+          "annualInvestment": 2010,
+          "annualNetBenefit": 22794,
+          "roiPercent": 1134,
+          "paybackWeeks": 1
+        },
+        "updatedAt": "2026-03-19T09:45:00Z"
+      },
+      "diagnosticResult": {
+        "sectorId": "clinicas",
+        "brandTitle": "AsExiA | ConfIA360 Salud",
+        "tier": "pro",
+        "areaScores": {
+          "perfil": 6,
+          "organizacion": 5,
+          "agenda": 3,
+          "economia": 5,
+          "captacion": 4,
+          "sistemas": 4,
+          "ia": 2,
+          "cumplimiento": 5,
+          "competencias": 4,
+          "crecimiento": 3
+        },
+        "proChecklistKeys": [
+          "cumplimiento-rgpd"
+        ],
+        "vipFocusGoal": "Escalar captación y automatización con retorno medible en 90 días",
+        "maturityScore": 41,
+        "maturityLevel": "En Transición",
+        "inefficiencyMap": [
+          {
+            "areaNumber": 7,
+            "title": "Uso actual y potencial de IA",
+            "score": 2,
+            "issue": "Cero automatización con IA en atención o tareas administrativas",
+            "recommendedServiceId": "digitaliza"
+          },
+          {
+            "areaNumber": 3,
+            "title": "Agenda, citas y atención al paciente",
+            "score": 3,
+            "issue": "Llamadas perdidas en consulta y huecos vacíos por ausencias (no-shows)",
+            "recommendedServiceId": "digitaliza"
+          },
+          {
+            "areaNumber": 10,
+            "title": "Oportunidades de crecimiento y automatización",
+            "score": 3,
+            "issue": "Sin seguimiento tras finalizar sesiones ni campañas de recurrencia",
+            "recommendedServiceId": "evoluciona"
+          },
+          {
+            "areaNumber": 5,
+            "title": "Captación, marketing y reputación digital",
+            "score": 4,
+            "issue": "Web desactualizada, pocas reseñas recientes y alta dependencia de aseguradoras",
+            "recommendedServiceId": "crece"
+          },
+          {
+            "areaNumber": 6,
+            "title": "Sistemas, software e infraestructura",
+            "score": 4,
+            "issue": "Herramientas sueltas que obligan a duplicar datos manualmente",
+            "recommendedServiceId": "digitaliza"
+          }
+        ],
+        "prioritizedActions": [
+          {
+            "priority": "Alta",
+            "title": "7. Uso actual y potencial de IA",
+            "detail": "Puntuación actual 2/10 · Objetivo: Asistente de atención 24/7 con supervisión humana y automatización administrativa",
+            "serviceName": "ConfIA360 Digitaliza"
+          },
+          {
+            "priority": "Alta",
+            "title": "3. Agenda, citas y atención al paciente",
+            "detail": "Puntuación actual 3/10 · Objetivo: Reserva online + recordatorio automático WhatsApp + lista de espera activa",
+            "serviceName": "ConfIA360 Digitaliza"
+          },
+          {
+            "priority": "Media",
+            "title": "10. Oportunidades de crecimiento y automatización",
+            "detail": "Puntuación actual 3/10 · Objetivo: Campañas automáticas de seguimiento y fidelización medible",
+            "serviceName": "ConfIA360 Evoluciona"
+          },
+          {
+            "priority": "Estratégica",
+            "title": "5. Captación, marketing y reputación digital",
+            "detail": "Puntuación actual 4/10 · Objetivo: Posicionamiento local sólido, web rápida móvil y solicitud automática de reseñas",
+            "serviceName": "ConfIA360 Crece"
+          }
+        ],
+        "dafo": {
+          "strengths": [
+            "Base sólida en Perfil, estructura y objetivos de la clínica (6/10)",
+            "Alta confianza clínica y trato cercano con el paciente",
+            "Demanda recurrente de tratamientos y revisiones periódicas"
+          ],
+          "weaknesses": [
+            "Uso actual y potencial de IA (2/10): Cero automatización con IA en atención o tareas administrativas",
+            "Agenda, citas y atención al paciente (3/10): Llamadas perdidas en consulta y huecos vacíos por ausencias (no-shows)",
+            "Sobrecarga telefónica y administrativa en recepción",
+            "Consentimientos informados y seguimiento post-visita aún manuales"
+          ],
+          "opportunities": [
+            "Captación de paciente privado de proximidad vía Google Maps y reservas directas",
+            "Financiación vía Kit Digital para digitalización clínica y CRM"
+          ],
+          "threats": [
+            "Cadenas y policlínicas con reserva inmediata online captando primeras visitas",
+            "Endurecimiento normativo en privacidad sanitaria y facturación digital"
+          ]
+        },
+        "risks": [
+          "Exposición sancionadora por consentimientos en papel o datos clínicos en WhatsApp personal sin protocolo RGPD.",
+          "Pérdida de 15–25% de ingresos semanales por no-shows y llamadas no atendidas durante consulta.",
+          "Falta de trazabilidad ante la adaptación obligatoria de facturación electrónica."
+        ],
+        "aiOpportunities": [
+          "Agente de triaje y reserva por WhatsApp 24/7 conectado con la agenda de la clínica.",
+          "Confirmación proactiva de citas y reasignación automática de huecos cancelados.",
+          "Automatización de solicitud de reseñas verificadas tras cada alta satisfactoria."
+        ],
+        "roadmap": {
+          "days30": [
+            "Arranque rápido en Uso actual y potencial de IA (coordinación ágil del equipo sin tareas duplicadas).",
+            "Optimización de presencia local, web móvil y canal directo de WhatsApp.",
+            "Validación documental de cumplimiento RGPD y firma digital."
+          ],
+          "days90": [
+            "Automatización completa de Agenda, citas y atención al paciente con agente IA supervisado.",
+            "Integración de CRM unificado con recordatorios automáticos y captación de reseñas 5★.",
+            "Formación práctica del equipo (ConfIA360 Forma) para consolidar adopción sin errores."
+          ],
+          "days180": [
+            "Escalado hacia escalar captación y automatización con retorno medible en 90 días.",
+            "Cuadro de mando de KPIs y revisión trimestral de retorno (ConfIA360 Evoluciona).",
+            "Campañas recurrentes de reactivación y crecimiento sostenible sobre base propia."
+          ]
+        },
+        "recommendedServices": [
+          {
+            "id": "captaglobal",
+            "name": "ConfIA360 CaptaGlobal",
+            "subtitle": "Captación activa y puente CRM",
+            "description": "Prospección multicanal de clientes conectada bidireccionalmente con Diagnóstico, ROI y seguimiento 360º.",
+            "externalUrl": "https://asexia-confia360-captaglobal.grok.me"
+          },
+          {
+            "id": "diagnostico",
+            "name": "ConfIA360 Diagnóstico",
+            "subtitle": "Evaluación inicial gratuita y diagnóstico avanzado",
+            "description": "Auditoría integral de 10 áreas para detectar fugas de tiempo, clientes y margen."
+          },
+          {
+            "id": "digitaliza",
+            "name": "ConfIA360 Digitaliza",
+            "subtitle": "Digitalización y automatización",
+            "description": "Flujos de reservas 24/7, WhatsApp automatizado, firma digital y procesos sin papel."
+          },
+          {
+            "id": "evoluciona",
+            "name": "ConfIA360 Evoluciona",
+            "subtitle": "Acompañamiento y mejora continua",
+            "description": "Seguimiento trimestral de KPIs, optimización de retorno y soporte evolutivo."
+          },
+          {
+            "id": "crece",
+            "name": "ConfIA360 Crece",
+            "subtitle": "Marketing digital y reputación",
+            "description": "Web rápida móvil, posicionamiento local en Google Maps y captación de reseñas 5★."
+          }
+        ],
+        "successKpis": [
+          {
+            "label": "Tiempo administrativo liberado en recepción",
+            "projectedTarget": "~16 h/sem"
+          },
+          {
+            "label": "Reducción de ausencias y citas perdidas",
+            "projectedTarget": "-65% ausencias y llamadas perdidas"
+          },
+          {
+            "label": "Incremento de pacientes nuevos privados",
+            "projectedTarget": "+14.7 clientes/mes"
+          },
+          {
+            "label": "Mayor fidelización y recurrencia de sesiones",
+            "projectedTarget": "+30% recurrencia de cartera"
+          },
+          {
+            "label": "Mejora de reseñas y reputación sanitaria",
+            "projectedTarget": "4.8–4.9 ★ en Google Maps"
+          },
+          {
+            "label": "Reducción de costes operativos y papel",
+            "projectedTarget": "1446 €/mes ahorro"
+          },
+          {
+            "label": "Mayor nivel de digitalización de historia y firma",
+            "projectedTarget": "De 41/100 a ≥85/100"
+          },
+          {
+            "label": "Personal sanitario y recepción formado en IA",
+            "projectedTarget": "100% equipo capacitado en IA segura"
+          },
+          {
+            "label": "Retorno económico medible de cada iniciativa",
+            "projectedTarget": "+22.794 €/año"
+          }
+        ],
+        "generatedAt": "2026-11-18T16:40:50.359Z"
+      },
+      "deliverables": [
+        {
+          "id": "del-101",
+          "type": "dossier-html",
+          "tier": "pro",
+          "channel": "descarga",
+          "recipient": "elena@clinicavaldessalud.com",
+          "summary": "Dossier Pro ConfIA360 Salud con DAFO y Hoja de Ruta 30/90/180",
+          "generatedAt": "2026-03-19T09:50:00Z"
+        }
+      ],
+      "proposals": [],
+      "communications": [
+        {
+          "id": "com-101",
+          "type": "nota",
+          "direction": "interno",
+          "summary": "Diagnóstico Pro completado. Dolor principal: llamadas perdidas en gabinete y no-shows.",
+          "createdAt": "2026-03-19T09:50:00Z"
+        }
+      ],
+      "captaGlobalSync": {
+        "status": "pending",
+        "targetUrl": "https://asexia-confia360-captaglobal.grok.me"
+      },
+      "createdAt": "2026-03-19T09:40:00Z",
+      "updatedAt": "2026-11-18T16:40:50.332Z"
+    },
+    {
+      "id": "opp-102",
+      "clientId": "cli-102",
+      "title": "Simulación ROI Hostelería · Mesón Los Olivos",
+      "source": "roi-calculator",
+      "stage": "roi-enviado",
+      "diagnosticTier": "base",
+      "assignedOwner": "Consultoría Asexia",
+      "nextFollowUpAt": "2026-03-24",
+      "estimatedAnnualValue": 17377,
+      "roiSimulation": {
+        "inputs": {
+          "sectorId": "restauracion",
+          "companySizeId": "micro",
+          "teamSize": 3,
+          "commHoursPerWeek": 11,
+          "adminHoursPerWeek": 8,
+          "missedLeadsPerWeek": 6,
+          "hourlyCost": 16,
+          "avgTicket": 58,
+          "sectorExtraMonthly": 240,
+          "applyKitDigital": true
+        },
+        "results": {
+          "savedCommHoursWeek": 7.4,
+          "savedAdminHoursWeek": 4.7,
+          "savedHoursWeek": 12.1,
+          "savedHoursMonth": 52,
+          "savedHoursYear": 629,
+          "manualHoursWeek": 19,
+          "remainingHoursWeek": 6.9,
+          "timeReductionPercent": 64,
+          "effectiveCommRate": 0.675,
+          "effectiveAdminRate": 0.5850000000000001,
+          "effectiveLeadRecoveryRate": 0.5980000000000001,
+          "appliedSizeProfile": {
+            "id": "micro",
+            "label": "Microempresa",
+            "shortLabel": "Micro",
+            "headcountRange": "1–9 personas",
+            "description": "Negocio local o despacho con gestión directa y equipo reducido",
+            "timeSavingsWeight": 0.9,
+            "leadRecoveryWeight": 0.92,
+            "sectorExtraWeight": 0.85,
+            "investmentMultiplier": 0.85
+          },
+          "monthlyLaborSavings": 838,
+          "monthlyExtraSavings": 204,
+          "monthlyOperationalSavings": 1042,
+          "recoveredLeadsMonth": 15.5,
+          "monthlyRecoveredRevenue": 539,
+          "totalMonthlyBenefit": 1581,
+          "estimatedMonthlyCost": 123,
+          "effectiveSetupCost": 119,
+          "netMonthlyBenefit": 1458,
+          "annualTotalBenefit": 18972,
+          "annualInvestment": 1595,
+          "annualNetBenefit": 17377,
+          "roiPercent": 1089,
+          "paybackWeeks": 1
+        },
+        "updatedAt": "2026-03-18T10:20:00Z"
+      },
+      "diagnosticResult": {
+        "sectorId": "restauracion",
+        "brandTitle": "AsExiA | ConfIA360 Hostelería",
+        "tier": "base",
+        "areaScores": {
+          "perfil": 5,
+          "organizacion": 4,
+          "agenda": 4,
+          "economia": 5,
+          "captacion": 4,
+          "sistemas": 4,
+          "ia": 2,
+          "cumplimiento": 5,
+          "competencias": 4,
+          "crecimiento": 3
+        },
+        "proChecklistKeys": [],
+        "vipFocusGoal": "Escalar captación y automatización con retorno medible en 90 días",
+        "maturityScore": 40,
+        "maturityLevel": "En Transición",
+        "inefficiencyMap": [
+          {
+            "areaNumber": 7,
+            "title": "Uso actual y potencial de IA",
+            "score": 2,
+            "issue": "Mensajes y llamadas sin atender en cocina o días de cierre",
+            "recommendedServiceId": "digitaliza"
+          },
+          {
+            "areaNumber": 10,
+            "title": "Fidelización, eventos y clientes recurrentes",
+            "score": 3,
+            "issue": "Nunca contactas a clientes anteriores fuera de temporada alta",
+            "recommendedServiceId": "crece"
+          },
+          {
+            "areaNumber": 2,
+            "title": "Organización operativa entre sala y cocina",
+            "score": 4,
+            "issue": "Cuadrantes y pedidos a proveedores desorganizados por mensajes sueltos",
+            "recommendedServiceId": "digitaliza"
+          },
+          {
+            "areaNumber": 3,
+            "title": "Reservas de mesa y atención al comensal",
+            "score": 4,
+            "issue": "Llamadas perdidas en pleno servicio y mesas vacías por no-shows",
+            "recommendedServiceId": "digitaliza"
+          },
+          {
+            "areaNumber": 5,
+            "title": "Carta digital, Google Maps y reputación",
+            "score": 4,
+            "issue": "PDF ilegible en móvil, web lenta y reseñas sin responder",
+            "recommendedServiceId": "crece"
+          }
+        ],
+        "prioritizedActions": [
+          {
+            "priority": "Alta",
+            "title": "7. Uso actual y potencial de IA",
+            "detail": "Puntuación actual 2/10 · Objetivo: Asistente WhatsApp 24/7 resolviendo reservas y eventos de grupos",
+            "serviceName": "ConfIA360 Digitaliza"
+          },
+          {
+            "priority": "Alta",
+            "title": "10. Fidelización, eventos y clientes recurrentes",
+            "detail": "Puntuación actual 3/10 · Objetivo: Reactivación segmentada por WhatsApp y promociones directas medibles",
+            "serviceName": "ConfIA360 Crece"
+          },
+          {
+            "priority": "Media",
+            "title": "2. Organización operativa entre sala y cocina",
+            "detail": "Puntuación actual 4/10 · Objetivo: Procesos ágiles en sala/cocina con control digital de turnos y compras",
+            "serviceName": "ConfIA360 Digitaliza"
+          },
+          {
+            "priority": "Estratégica",
+            "title": "3. Reservas de mesa y atención al comensal",
+            "detail": "Puntuación actual 4/10 · Objetivo: Motor propio sin comisiones + reconfirmación automática y lista de espera",
+            "serviceName": "ConfIA360 Digitaliza"
+          }
+        ],
+        "dafo": {
+          "strengths": [
+            "Producto gastronómico propio y experiencia presencial difícil de copiar",
+            "Alta frecuencia de visita si se fideliza al cliente de barrio/zona"
+          ],
+          "weaknesses": [
+            "Uso actual y potencial de IA (2/10): Mensajes y llamadas sin atender en cocina o días de cierre",
+            "Fidelización, eventos y clientes recurrentes (3/10): Nunca contactas a clientes anteriores fuera de temporada alta",
+            "Picos de trabajo donde nadie puede coger el teléfono para reservar",
+            "Falta de control en tiempo real de escandallos y mermas"
+          ],
+          "opportunities": [
+            "Sustituir comisiones de portales por canal propio de reserva directa y WhatsApp",
+            "Llenar servicios entre semana mediante base de datos propia de comensales"
+          ],
+          "threats": [
+            "Competencia agresiva en Google Maps y plataformas de reservas",
+            "Encarecimiento de costes de plantilla y suministros"
+          ]
+        },
+        "risks": [
+          "Dependencia elevada de portales externos que cobran comisión por cada reserva propia.",
+          "Pérdida silenciosa de margen por escandallos desactualizados frente a inflación de proveedores.",
+          "Incumplimientos en registro horario de turnos partidos o facturación sin trazabilidad."
+        ],
+        "aiOpportunities": [
+          "Recepcionista virtual en WhatsApp 24/7 para reservas de mesa, menús de grupo y alérgenos.",
+          "Reactivación automática de clientes para llenar martes/miércoles o menús especiales.",
+          "Detección de reseñas negativas antes de publicarse y captación automática de 5★."
+        ],
+        "roadmap": {
+          "days30": [
+            "Arranque rápido en Uso actual y potencial de IA (impacto rápido con mínima complejidad operativa).",
+            "Optimización de presencia local, web móvil y canal directo de WhatsApp.",
+            "Revisión urgente de cumplimiento RGPD, consentimientos y copias de seguridad."
+          ],
+          "days90": [
+            "Automatización completa de Fidelización, eventos y clientes recurrentes con agente IA supervisado.",
+            "Integración de CRM unificado con recordatorios automáticos y captación de reseñas 5★.",
+            "Formación práctica del equipo (ConfIA360 Forma) para consolidar adopción sin errores."
+          ],
+          "days180": [
+            "Escalado hacia escalar captación y automatización con retorno medible en 90 días.",
+            "Cuadro de mando de KPIs y revisión trimestral de retorno (ConfIA360 Evoluciona).",
+            "Campañas recurrentes de reactivación y crecimiento sostenible sobre base propia."
+          ]
+        },
+        "recommendedServices": [
+          {
+            "id": "captaglobal",
+            "name": "ConfIA360 CaptaGlobal",
+            "subtitle": "Captación activa y puente CRM",
+            "description": "Prospección multicanal de clientes conectada bidireccionalmente con Diagnóstico, ROI y seguimiento 360º.",
+            "externalUrl": "https://asexia-confia360-captaglobal.grok.me"
+          },
+          {
+            "id": "diagnostico",
+            "name": "ConfIA360 Diagnóstico",
+            "subtitle": "Evaluación inicial gratuita y diagnóstico avanzado",
+            "description": "Auditoría integral de 10 áreas para detectar fugas de tiempo, clientes y margen."
+          },
+          {
+            "id": "digitaliza",
+            "name": "ConfIA360 Digitaliza",
+            "subtitle": "Digitalización y automatización",
+            "description": "Flujos de reservas 24/7, WhatsApp automatizado, firma digital y procesos sin papel."
+          },
+          {
+            "id": "crece",
+            "name": "ConfIA360 Crece",
+            "subtitle": "Marketing digital y reputación",
+            "description": "Web rápida móvil, posicionamiento local en Google Maps y captación de reseñas 5★."
+          }
+        ],
+        "successKpis": [
+          {
+            "label": "Tiempo liberado en atención telefónica de sala",
+            "projectedTarget": "~12.1 h/sem"
+          },
+          {
+            "label": "Reducción de mesas vacías y no-shows",
+            "projectedTarget": "-65% ausencias y llamadas perdidas"
+          },
+          {
+            "label": "Incremento de reservas directas sin comisión",
+            "projectedTarget": "+15.5 clientes/mes"
+          },
+          {
+            "label": "Mayor repetición de clientes en días valle",
+            "projectedTarget": "+30% recurrencia de cartera"
+          },
+          {
+            "label": "Aumento de nota media y reseñas en Google Maps",
+            "projectedTarget": "4.8–4.9 ★ en Google Maps"
+          },
+          {
+            "label": "Control exacto de escandallos y costes",
+            "projectedTarget": "1042 €/mes ahorro"
+          },
+          {
+            "label": "Digitalización completa de carta y turnos",
+            "projectedTarget": "De 40/100 a ≥85/100"
+          },
+          {
+            "label": "Equipo de sala y cocina formado en procesos",
+            "projectedTarget": "100% equipo capacitado en IA segura"
+          },
+          {
+            "label": "Retorno económico directo en facturación y margen",
+            "projectedTarget": "+17.377 €/año"
+          }
+        ],
+        "generatedAt": "2026-11-18T16:40:50.360Z"
+      },
+      "deliverables": [
+        {
+          "id": "del-102",
+          "type": "informe-txt",
+          "tier": "base",
+          "channel": "whatsapp",
+          "recipient": "612345678",
+          "summary": "Resumen ROI enviado por WhatsApp tras cálculo Getafe",
+          "generatedAt": "2026-03-18T10:22:00Z"
+        }
+      ],
+      "proposals": [],
+      "communications": [
+        {
+          "id": "com-102",
+          "type": "whatsapp",
+          "direction": "saliente",
+          "summary": "Enviado resumen ROI Hostelería y enlace de orientación 15 min.",
+          "createdAt": "2026-03-18T10:25:00Z"
+        }
+      ],
+      "captaGlobalSync": {
+        "status": "pending",
+        "targetUrl": "https://asexia-confia360-captaglobal.grok.me"
+      },
+      "createdAt": "2026-03-18T10:15:00Z",
+      "updatedAt": "2026-11-18T16:40:50.332Z"
+    },
+    {
+      "id": "opp-103",
+      "clientId": "cli-103",
+      "title": "Transformación VIP Despacho · Benítez & Asociados",
+      "source": "diagnostico-confia360",
+      "stage": "propuesta",
+      "diagnosticTier": "vip",
+      "assignedOwner": "Dirección MUNDOConfIA",
+      "nextFollowUpAt": "2026-03-26",
+      "estimatedAnnualValue": 29960,
+      "roiSimulation": {
+        "inputs": {
+          "sectorId": "servicios",
+          "companySizeId": "pequena",
+          "teamSize": 3,
+          "commHoursPerWeek": 9,
+          "adminHoursPerWeek": 14,
+          "missedLeadsPerWeek": 3,
+          "hourlyCost": 22,
+          "avgTicket": 360,
+          "sectorExtraMonthly": 110,
+          "applyKitDigital": true
+        },
+        "results": {
+          "savedCommHoursWeek": 6.1,
+          "savedAdminHoursWeek": 10.1,
+          "savedHoursWeek": 16.2,
+          "savedHoursMonth": 70,
+          "savedHoursYear": 842,
+          "manualHoursWeek": 23,
+          "remainingHoursWeek": 6.8,
+          "timeReductionPercent": 70,
+          "effectiveCommRate": 0.68,
+          "effectiveAdminRate": 0.72,
+          "effectiveLeadRecoveryRate": 0.55,
+          "appliedSizeProfile": {
+            "id": "pequena",
+            "label": "Pequeña empresa",
+            "shortLabel": "Pequeña",
+            "headcountRange": "10–49 personas",
+            "description": "Varios turnos o departamentos con mayor volumen administrativo",
+            "timeSavingsWeight": 1,
+            "leadRecoveryWeight": 1,
+            "sectorExtraWeight": 1,
+            "investmentMultiplier": 1
+          },
+          "monthlyLaborSavings": 1543,
+          "monthlyExtraSavings": 110,
+          "monthlyOperationalSavings": 1653,
+          "recoveredLeadsMonth": 7.1,
+          "monthlyRecoveredRevenue": 1022,
+          "totalMonthlyBenefit": 2675,
+          "estimatedMonthlyCost": 165,
+          "effectiveSetupCost": 160,
+          "netMonthlyBenefit": 2510,
+          "annualTotalBenefit": 32100,
+          "annualInvestment": 2140,
+          "annualNetBenefit": 29960,
+          "roiPercent": 1400,
+          "paybackWeeks": 1
+        },
+        "updatedAt": "2026-03-19T14:30:00Z"
+      },
+      "diagnosticResult": {
+        "sectorId": "servicios",
+        "brandTitle": "AsExiA | ConfIA360 Despachos",
+        "tier": "vip",
+        "areaScores": {
+          "perfil": 7,
+          "organizacion": 5,
+          "agenda": 5,
+          "economia": 6,
+          "captacion": 4,
+          "sistemas": 6,
+          "ia": 3,
+          "cumplimiento": 7,
+          "competencias": 5,
+          "crecimiento": 4
+        },
+        "proChecklistKeys": [
+          "cumplimiento-rgpd",
+          "firma-digital",
+          "factura-electronica"
+        ],
+        "vipFocusGoal": "Automatizar recepción documental y firma de encargos en 90 días",
+        "maturityScore": 52,
+        "maturityLevel": "En Transición",
+        "inefficiencyMap": [
+          {
+            "areaNumber": 7,
+            "title": "Uso actual y potencial de IA productiva",
+            "score": 3,
+            "issue": "Redacción repetitiva desde cero y clasificación manual de documentos",
+            "recommendedServiceId": "digitaliza"
+          },
+          {
+            "areaNumber": 5,
+            "title": "Autoridad digital, SEO local y captación B2B",
+            "score": 4,
+            "issue": "Web corporativa anticuada que no diferencia especialidades ni convierte visitas",
+            "recommendedServiceId": "crece"
+          },
+          {
+            "areaNumber": 10,
+            "title": "Venta cruzada y recurrencia de cartera",
+            "score": 4,
+            "issue": "Solo se reactua cuando el cliente llama con una urgencia o problema",
+            "recommendedServiceId": "evoluciona"
+          },
+          {
+            "areaNumber": 2,
+            "title": "Organización de expedientes y tareas internas",
+            "score": 5,
+            "issue": "Carpetas locales, correos reenviados y avisos en hojas de cálculo",
+            "recommendedServiceId": "digitaliza"
+          },
+          {
+            "areaNumber": 3,
+            "title": "Atención, consultas iniciales y agenda comercial",
+            "score": 5,
+            "issue": "Interrupciones continuas de teléfono/WhatsApp por consultas gratuitas sin filtro",
+            "recommendedServiceId": "digitaliza"
+          }
+        ],
+        "prioritizedActions": [
+          {
+            "priority": "Alta",
+            "title": "7. Uso actual y potencial de IA productiva",
+            "detail": "Puntuación actual 3/10 · Objetivo: Asistentes internos con privacidad garantizada acelerando tareas documentales",
+            "serviceName": "ConfIA360 Digitaliza"
+          },
+          {
+            "priority": "Alta",
+            "title": "5. Autoridad digital, SEO local y captación B2B",
+            "detail": "Puntuación actual 4/10 · Objetivo: Posicionamiento experto, formularios orientados a caso y reseñas verificadas",
+            "serviceName": "ConfIA360 Crece"
+          },
+          {
+            "priority": "Media",
+            "title": "10. Venta cruzada y recurrencia de cartera",
+            "detail": "Puntuación actual 4/10 · Objetivo: Alertas proactivas de valor añadido (subvenciones, compliance, asesoría)",
+            "serviceName": "ConfIA360 Evoluciona"
+          },
+          {
+            "priority": "Estratégica",
+            "title": "2. Organización de expedientes y tareas internas",
+            "detail": "Puntuación actual 5/10 · Objetivo: Flujo trazable por expediente con responsables y alertas automáticas",
+            "serviceName": "ConfIA360 Digitaliza"
+          }
+        ],
+        "dafo": {
+          "strengths": [
+            "Base sólida en Perfil de clientes, igualas y objetivos (7/10)",
+            "Base sólida en Seguridad, RGPD, firma legal y facturación electrónica (7/10)",
+            "Relación de confianza a largo plazo con empresas y particulares",
+            "Base de clientes recurrente susceptible de servicios de mayor valor"
+          ],
+          "weaknesses": [
+            "Uso actual y potencial de IA productiva (3/10): Redacción repetitiva desde cero y clasificación manual de documentos",
+            "Autoridad digital, SEO local y captación B2B (4/10): Web corporativa anticuada que no diferencia especialidades ni convierte visitas",
+            "Exceso de horas no facturables persiguiendo papeles y respondiendo llamadas",
+            "Procesos comerciales poco sistematizados tras enviar presupuestos"
+          ],
+          "opportunities": [
+            "Diferenciarse como despacho ágil con portal/atención automatizada y firma inmediata",
+            "Aprovechar obligatoriedad de factura electrónica y cumplimiento para ampliar igualas"
+          ],
+          "threats": [
+            "Gestorías 100% online con precios bajos compitiendo en captación digital",
+            "Saturación operativa del equipo en picos trimestrales"
+          ]
+        },
+        "risks": [
+          "Uso no regulado de herramientas de IA públicas con documentación confidencial de clientes.",
+          "Fuga de propuestas comerciales por falta de seguimiento sistemático y firma ágil.",
+          "Cuellos de botella en campañas fiscales/laborales por recepción manual de facturas y tickets."
+        ],
+        "aiOpportunities": [
+          "Clasificador y extractor inteligente de documentación de clientes antes de contabilidad.",
+          "Asistente previo en web/WhatsApp que filtra tipo de caso y agenda reunión con documentación.",
+          "Seguimiento automático de propuestas enviadas y recordatorio de firma de hojas de encargo."
+        ],
+        "roadmap": {
+          "days30": [
+            "Arranque rápido en Uso actual y potencial de IA productiva (coordinación ágil del equipo sin tareas duplicadas).",
+            "Optimización de presencia local, web móvil y canal directo de WhatsApp.",
+            "Validación documental de cumplimiento RGPD y firma digital."
+          ],
+          "days90": [
+            "Automatización completa de Autoridad digital, SEO local y captación B2B con agente IA supervisado.",
+            "Integración de CRM unificado con recordatorios automáticos y captación de reseñas 5★.",
+            "Formación práctica del equipo (ConfIA360 Forma) para consolidar adopción sin errores."
+          ],
+          "days180": [
+            "Escalado hacia automatizar recepción documental y firma de encargos en 90 días.",
+            "Cuadro de mando de KPIs y revisión trimestral de retorno (ConfIA360 Evoluciona).",
+            "Campañas recurrentes de reactivación y crecimiento sostenible sobre base propia."
+          ]
+        },
+        "recommendedServices": [
+          {
+            "id": "captaglobal",
+            "name": "ConfIA360 CaptaGlobal",
+            "subtitle": "Captación activa y puente CRM",
+            "description": "Prospección multicanal de clientes conectada bidireccionalmente con Diagnóstico, ROI y seguimiento 360º.",
+            "externalUrl": "https://asexia-confia360-captaglobal.grok.me"
+          },
+          {
+            "id": "diagnostico",
+            "name": "ConfIA360 Diagnóstico",
+            "subtitle": "Evaluación inicial gratuita y diagnóstico avanzado",
+            "description": "Auditoría integral de 10 áreas para detectar fugas de tiempo, clientes y margen."
+          },
+          {
+            "id": "digitaliza",
+            "name": "ConfIA360 Digitaliza",
+            "subtitle": "Digitalización y automatización",
+            "description": "Flujos de reservas 24/7, WhatsApp automatizado, firma digital y procesos sin papel."
+          },
+          {
+            "id": "crece",
+            "name": "ConfIA360 Crece",
+            "subtitle": "Marketing digital y reputación",
+            "description": "Web rápida móvil, posicionamiento local en Google Maps y captación de reseñas 5★."
+          },
+          {
+            "id": "evoluciona",
+            "name": "ConfIA360 Evoluciona",
+            "subtitle": "Acompañamiento y mejora continua",
+            "description": "Seguimiento trimestral de KPIs, optimización de retorno y soporte evolutivo."
+          },
+          {
+            "id": "forma",
+            "name": "ConfIA360 Forma",
+            "subtitle": "Formación en IA y herramientas",
+            "description": "Capacitación práctica del equipo para adoptar herramientas digitales sin fricción."
+          }
+        ],
+        "successKpis": [
+          {
+            "label": "Horas administrativas liberadas por asesor",
+            "projectedTarget": "~16.2 h/sem"
+          },
+          {
+            "label": "Reducción de consultas no cualificadas y ausencias",
+            "projectedTarget": "-65% ausencias y llamadas perdidas"
+          },
+          {
+            "label": "Aumento de nuevos expedientes e igualas",
+            "projectedTarget": "+7.1 clientes/mes"
+          },
+          {
+            "label": "Mayor retención y venta cruzada en cartera",
+            "projectedTarget": "+30% recurrencia de cartera"
+          },
+          {
+            "label": "Reputación digital y autoridad en Google",
+            "projectedTarget": "4.8–4.9 ★ en Google Maps"
+          },
+          {
+            "label": "Reducción de costes de tramitación manual",
+            "projectedTarget": "1653 €/mes ahorro"
+          },
+          {
+            "label": "Digitalización y firma electrónica al 100%",
+            "projectedTarget": "De 52/100 a ≥85/100"
+          },
+          {
+            "label": "Equipo formado en IA segura y productiva",
+            "projectedTarget": "100% equipo capacitado en IA segura"
+          },
+          {
+            "label": "ROI claro frente al tiempo facturable ganado",
+            "projectedTarget": "+29.960 €/año"
+          }
+        ],
+        "generatedAt": "2026-11-18T16:40:50.360Z"
+      },
+      "deliverables": [
+        {
+          "id": "del-103",
+          "type": "dossier-html",
+          "tier": "vip",
+          "channel": "email",
+          "recipient": "marcos@benitezabogados.com",
+          "summary": "Dossier Ejecutivo VIP ConfIA360 Despachos + 9 KPIs de éxito",
+          "generatedAt": "2026-03-19T14:35:00Z"
+        }
+      ],
+      "proposals": [
+        {
+          "id": "crmprop-103",
+          "title": "Plan Despacho Conectado + Kit Digital (ConfIA360 Digitaliza & Cumple)",
+          "setupFee": 450,
+          "monthlyFee": 195,
+          "kitDigitalApplied": true,
+          "servicesIncluded": [
+            "ConfIA360 Diagnóstico",
+            "ConfIA360 Digitaliza",
+            "ConfIA360 Cumple",
+            "ConfIA360 Forma"
+          ],
+          "notes": "Incluye firma digital legal, portal cliente y automatización documental.",
+          "status": "enviada",
+          "createdAt": "2026-03-19T15:00:00Z"
+        }
+      ],
+      "communications": [
+        {
+          "id": "com-103",
+          "type": "reunion",
+          "direction": "saliente",
+          "summary": "Presentado Dossier VIP y comparativa frente a propuesta externa.",
+          "createdAt": "2026-03-19T15:10:00Z"
+        }
+      ],
+      "captaGlobalSync": {
+        "externalLeadId": "CG-2026-0842",
+        "status": "synced",
+        "targetUrl": "https://asexia-confia360-captaglobal.grok.me",
+        "lastAttemptAt": "2026-03-19T15:12:00Z",
+        "lastSyncedAt": "2026-03-19T15:12:00Z"
+      },
+      "createdAt": "2026-03-19T14:20:00Z",
+      "updatedAt": "2026-11-18T16:40:50.332Z"
+    },
+    {
+      "id": "opp-104",
+      "clientId": "cli-104",
+      "title": "Lead CaptaGlobal · Inmobiliaria La Reina",
+      "source": "captaglobal",
+      "stage": "seguimiento",
+      "diagnosticTier": "base",
+      "assignedOwner": "Consultoría Asexia",
+      "nextFollowUpAt": "2026-03-23",
+      "estimatedAnnualValue": 47751,
+      "roiSimulation": {
+        "inputs": {
+          "sectorId": "inmobiliarias",
+          "companySizeId": "micro",
+          "teamSize": 3,
+          "commHoursPerWeek": 14,
+          "adminHoursPerWeek": 10,
+          "missedLeadsPerWeek": 4,
+          "hourlyCost": 21,
+          "avgTicket": 1350,
+          "sectorExtraMonthly": 180,
+          "applyKitDigital": true
+        },
+        "results": {
+          "savedCommHoursWeek": 9.3,
+          "savedAdminHoursWeek": 5.9,
+          "savedHoursWeek": 15.2,
+          "savedHoursMonth": 66,
+          "savedHoursYear": 790,
+          "manualHoursWeek": 24,
+          "remainingHoursWeek": 8.8,
+          "timeReductionPercent": 63,
+          "effectiveCommRate": 0.666,
+          "effectiveAdminRate": 0.5940000000000001,
+          "effectiveLeadRecoveryRate": 0.5060000000000001,
+          "appliedSizeProfile": {
+            "id": "micro",
+            "label": "Microempresa",
+            "shortLabel": "Micro",
+            "headcountRange": "1–9 personas",
+            "description": "Negocio local o despacho con gestión directa y equipo reducido",
+            "timeSavingsWeight": 0.9,
+            "leadRecoveryWeight": 0.92,
+            "sectorExtraWeight": 0.85,
+            "investmentMultiplier": 0.85
+          },
+          "monthlyLaborSavings": 1382,
+          "monthlyExtraSavings": 153,
+          "monthlyOperationalSavings": 1535,
+          "recoveredLeadsMonth": 8.8,
+          "monthlyRecoveredRevenue": 2614,
+          "totalMonthlyBenefit": 4149,
+          "estimatedMonthlyCost": 157,
+          "effectiveSetupCost": 153,
+          "netMonthlyBenefit": 3992,
+          "annualTotalBenefit": 49788,
+          "annualInvestment": 2037,
+          "annualNetBenefit": 47751,
+          "roiPercent": 2344,
+          "paybackWeeks": 1
+        },
+        "updatedAt": "2026-03-19T11:05:00Z"
+      },
+      "deliverables": [],
+      "proposals": [],
+      "communications": [
+        {
+          "id": "com-104",
+          "type": "sync",
+          "direction": "entrante",
+          "summary": "Oportunidad importada desde ConfIA360 CaptaGlobal para estudio de cualificación 24/7.",
+          "createdAt": "2026-03-19T11:00:00Z"
+        }
+      ],
+      "captaGlobalSync": {
+        "externalLeadId": "CG-2026-0791",
+        "status": "imported",
+        "targetUrl": "https://asexia-confia360-captaglobal.grok.me",
+        "lastSyncedAt": "2026-03-19T11:00:00Z"
+      },
+      "createdAt": "2026-03-19T11:00:00Z",
+      "updatedAt": "2026-11-18T16:40:50.332Z"
+    }
+  ],
+  "captaGlobalConfig": {
+    "endpointUrl": "https://asexia-confia360-captaglobal.grok.me",
+    "webhookPath": "/api/opportunities/import",
+    "apiKey": "",
+    "autoSyncOnIntake": true,
+    "updatedAt": "2026-11-18T16:40:50.332Z"
+  }
+}

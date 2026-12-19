@@ -21,14 +21,14 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking, onOpenAdmin }) =>
       }`}
     >
       {/* Pre-footer Call to Action Banner (Conversion Focused) */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-sky-700 to-emerald-600 p-8 sm:p-12 shadow-2xl text-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-10 sm:pb-12">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-sky-700 to-emerald-600 p-6 sm:p-12 shadow-2xl text-white">
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="space-y-3 max-w-xl text-left">
-              <span className="text-[11px] font-extrabold uppercase tracking-widest bg-white/20 px-3 py-1 rounded-full text-blue-100">
+              <p className="text-[11px] font-extrabold uppercase tracking-widest text-emerald-200">
                 Diagnóstico inicial en 15–20 minutos
-              </span>
-              <h3 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
+              </p>
+              <h3 style={{ textWrap: 'balance' }} className="text-2xl sm:text-4xl font-black text-white tracking-tight">
                 ¿Hablamos sobre cómo conectar y hacer crecer tu negocio?
               </h3>
               <p className="text-xs sm:text-sm text-blue-100/90 leading-relaxed">
@@ -36,41 +36,33 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking, onOpenAdmin }) =>
                 prioridades claras y próximos pasos. Sin compromiso.
               </p>
 
-              <div className="flex flex-wrap items-center gap-2 pt-2 text-xs font-semibold">
-                <span className="bg-black/25 px-3 py-1 rounded-full flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                  Presencia
-                </span>
-                <span className="bg-black/25 px-3 py-1 rounded-full flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-sky-300" />
-                  Captación
-                </span>
-                <span className="bg-black/25 px-3 py-1 rounded-full flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-teal-300" />
-                  Cumplimiento
-                </span>
-                <span className="bg-black/25 px-3 py-1 rounded-full flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-300" />
-                  Acelerador
-                </span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs font-semibold text-blue-100">
+                <span>1. Presencia</span>
+                <span aria-hidden="true">·</span>
+                <span>2. Captación</span>
+                <span aria-hidden="true">·</span>
+                <span>3. Cumplimiento</span>
+                <span aria-hidden="true">·</span>
+                <span>4. Acelerador</span>
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
               <button
+                type="button"
                 onClick={onOpenBooking}
-                className="w-full sm:w-auto px-7 py-4 rounded-2xl bg-white text-slate-900 font-extrabold text-sm hover:bg-slate-100 shadow-2xl transition cursor-pointer flex items-center justify-center gap-2 active:scale-95"
+                className="w-full sm:w-auto min-h-[48px] px-7 py-3.5 rounded-2xl bg-white text-slate-900 font-extrabold text-sm hover:bg-slate-100 shadow-2xl transition cursor-pointer flex items-center justify-center gap-2 active:scale-95"
               >
                 <span>Quiero mi diagnóstico gratuito</span>
-                <ArrowRight className="w-4 h-4 text-emerald-600" />
+                <ArrowRight className="w-4 h-4 text-emerald-600 shrink-0" />
               </button>
 
               <a
                 href="tel:609735753"
-                className="w-full sm:w-auto px-5 py-4 rounded-2xl bg-[#001428]/85 hover:bg-[#001E3D] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xl border border-white/20 transition"
+                className="w-full sm:w-auto min-h-[48px] px-5 py-3.5 rounded-2xl bg-[#001428]/85 hover:bg-[#001E3D] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xl border border-white/20 transition"
               >
-                <Phone className="w-4 h-4 text-emerald-400" />
-                <span>609 735 753</span>
+                <Phone className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="tabular-nums">609 735 753</span>
               </a>
             </div>
           </div>
@@ -100,7 +92,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking, onOpenAdmin }) =>
           </div>
 
           {/* Contact Details (Verified Real Data) */}
-          <div className="space-y-3 text-left">
+          <div className="space-y-3 text-left min-w-0">
             <h4
               className={`font-bold text-xs uppercase tracking-wider ${
                 isDark ? 'text-white' : 'text-[#001E3D]'
@@ -116,18 +108,18 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking, onOpenAdmin }) =>
                     isDark ? 'text-slate-200 hover:text-white' : 'text-slate-800 hover:text-blue-600'
                   }`}
                 >
-                  <Phone className="w-4 h-4 text-emerald-500" />
+                  <Phone className="w-4 h-4 text-emerald-500 shrink-0" />
                   <span>609 735 753</span>
                 </a>
               </li>
               <li>
                 <a
                   href="mailto:soyasexia@gmail.com"
-                  className={`flex items-center gap-2 transition ${
+                  className={`flex items-center gap-2 transition break-all ${
                     isDark ? 'text-slate-300 hover:text-white' : 'text-slate-700 hover:text-blue-600'
                   }`}
                 >
-                  <Mail className="w-4 h-4 text-sky-500" />
+                  <Mail className="w-4 h-4 text-sky-500 shrink-0" />
                   <span>soyasexia@gmail.com</span>
                 </a>
               </li>
@@ -208,9 +200,9 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking, onOpenAdmin }) =>
               }`}
             >
               <li><a href="#soluciones" className="hover:text-emerald-500 transition">Soluciones</a></li>
-              <li><a href="#calculadora-roi" className="hover:text-emerald-500 transition">Calculadora ROI</a></li>
-              <li><a href="#diagnostico-confia360" className="hover:text-emerald-500 transition font-semibold text-emerald-500">Diagnóstico ConfIA360</a></li>
               <li><a href="#sectores" className="hover:text-emerald-500 transition">Sectores</a></li>
+              <li><a href="#diagnostico-confia360" className="hover:text-emerald-500 transition font-semibold text-emerald-500">Diagnóstico ConfIA360</a></li>
+              <li><a href="#calculadora-roi" className="hover:text-emerald-500 transition">Calculadora ROI</a></li>
               <li><a href="#como-trabajamos" className="hover:text-emerald-500 transition">Cómo trabajamos</a></li>
               <li><a href="#casos" className="hover:text-emerald-500 transition">Casos y demos</a></li>
               <li>
@@ -239,13 +231,13 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking, onOpenAdmin }) =>
             © {new Date().getFullYear()} Asexia. Tecnología práctica para pymes y negocios locales.
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
             <span className="hover:text-emerald-500 transition cursor-pointer">Aviso Legal</span>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             <span className="hover:text-emerald-500 transition cursor-pointer">Privacidad</span>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             <span className="hover:text-emerald-500 transition cursor-pointer">Cookies</span>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             {/* Private internal admin trigger (preserved internal access without cluttering public flow) */}
             <button
               onClick={onOpenAdmin}

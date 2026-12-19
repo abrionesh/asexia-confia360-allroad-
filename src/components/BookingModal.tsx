@@ -2,6 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { X, Calendar as CalendarIcon, Clock, CheckCircle2, Building, User, Mail, Phone, ArrowRight, ExternalLink, Download } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useTheme } from '../context/ThemeContext';
+import { CrmClient, CrmOpportunity, LeadProfile } from '../types/confia360';
+
+export interface BookingCreatedPayload {
+  crmClient?: CrmClient;
+  crmOpportunity?: CrmOpportunity;
+  profileUpdate: Partial<LeadProfile>;
+}
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -9,7 +16,8 @@ interface BookingModalProps {
   defaultPlan?: string;
   initialSector?: string;
   initialNotes?: string;
-  onBookingCreated?: () => void;
+  initialProfile?: LeadProfile;
+  onBookingCreated?: (payload: BookingCreatedPayload) => void;
 }
 
 export const BookingModal: React.FC<BookingModalProps> = ({
@@ -18,6 +26,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   defaultPlan = 'Diagnóstico Integral Gratuito',
   initialSector = 'Restauración',
   initialNotes = '',
+  initialProfile,
   onBookingCreated,
 }) => {
   const { isDark } = useTheme();
@@ -42,12 +51,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       setStep(1);
       setFormData((prev) => ({
         ...prev,
+        clientName: initialProfile?.name || prev.clientName,
+        email: initialProfile?.email || prev.email,
+        phone: initialProfile?.phone || prev.phone,
+        companyName: initialProfile?.companyName || prev.companyName,
         sector: initialSector || prev.sector,
         serviceInterest: defaultPlan || prev.serviceInterest,
         notes: initialNotes !== undefined ? initialNotes : prev.notes,
       }));
     }
-  }, [isOpen, defaultPlan, initialSector, initialNotes]);
+  }, [isOpen, defaultPlan, initialSector, initialNotes, initialProfile]);
 
   if (!isOpen) return null;
 
@@ -80,6 +93,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       });
 
       if (res.ok) {
+        const data = await res.json();
         setStep(3);
         confetti({
           particleCount: 80,
@@ -87,7 +101,18 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           origin: { y: 0.6 },
           colors: ['#0284C7', '#10B981', '#84CC16', '#38BDF8'],
         });
-        if (onBookingCreated) onBookingCreated();
+        if (onBookingCreated) {
+          onBookingCreated({
+            crmClient: data?.crmClient,
+            crmOpportunity: data?.crmOpportunity,
+            profileUpdate: {
+              name: formData.clientName,
+              email: formData.email,
+              phone: formData.phone,
+              companyName: formData.companyName,
+            },
+          });
+        }
       }
     } catch (err) {
       console.error(err);
@@ -123,9 +148,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4 backdrop-blur-md animate-in fade-in duration-200">
       <div
-        className={`relative w-full max-w-xl rounded-3xl border p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto transition-colors duration-300 ${
+        className={`relative w-full max-w-xl rounded-3xl border p-4 sm:p-7 shadow-2xl max-h-[90dvh] overflow-y-auto transition-colors duration-300 ${
           isDark
             ? 'bg-[#001428] border-[#0284C7]/30 text-slate-100 shadow-[0_15px_50px_rgba(0,10,30,0.8)]'
             : 'bg-white border-slate-200 text-slate-900 shadow-2xl'
@@ -133,8 +158,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       >
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
-          className={`absolute top-5 right-5 p-1.5 rounded-full transition cursor-pointer ${
+          aria-label="Cerrar reserva"
+          className={`min-h-[40px] min-w-[40px] flex items-center justify-center absolute top-4 right-4 sm:top-5 sm:right-5 p-1.5 rounded-full transition cursor-pointer ${
             isDark ? 'text-slate-400 hover:text-white hover:bg-[#002855]' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
           }`}
         >
@@ -208,7 +235,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     key={slot}
                     type="button"
                     onClick={() => setSelectedTime(slot)}
-                    className={`py-2 px-3 rounded-xl border text-center text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                    className={`min-h-[44px] py-2 px-3 rounded-xl border text-center text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5 ${
                       selectedTime === slot
                         ? 'border-blue-500 bg-blue-600 text-white shadow-md shadow-blue-500/25'
                         : isDark
@@ -225,7 +252,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
             {/* Direct Calendly Alternative Box */}
             <div
-              className={`p-3.5 rounded-2xl border flex items-center justify-between text-xs ${
+              className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ${
                 isDark
                   ? 'bg-[#001E3D] border-[#0284C7]/20 text-white'
                   : 'bg-slate-50 border-slate-200 text-slate-900'
@@ -241,7 +268,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 href="https://calendly.com/mundoconfia/orientacion?month=2026-03&date=2026-03-20"
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium border transition ${
+                className={`min-h-[40px] flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium border transition shrink-0 ${
                   isDark
                     ? 'bg-[#002855] hover:bg-[#003875] text-slate-200 border-[#0284C7]/30'
                     : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-300 shadow-sm'
@@ -256,7 +283,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-semibold text-sm flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+                className="w-full sm:w-auto min-h-[48px] px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition cursor-pointer"
               >
                 <span>Continuar con mis datos</span>
                 <ArrowRight className="w-4 h-4" />
@@ -294,14 +321,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   Tu Nombre *
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                  <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     required
                     placeholder="Ej. Juan Pérez"
                     value={formData.clientName}
                     onChange={(e) => setFormData({ ...formData, clientName: e.target.value })}
-                    className={`w-full pl-9 pr-3 py-2 rounded-xl text-xs focus:outline-none focus:border-blue-500 border ${
+                    className={`w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl text-base sm:text-xs focus:outline-none focus:border-blue-500 border ${
                       isDark
                         ? 'bg-[#001E3D] border-[#0284C7]/30 text-white placeholder:text-slate-400'
                         : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
@@ -315,14 +342,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   Teléfono / WhatsApp *
                 </label>
                 <div className="relative">
-                  <Phone className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                  <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="tel"
                     required
                     placeholder="Ej. 609 735 753"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className={`w-full pl-9 pr-3 py-2 rounded-xl text-xs focus:outline-none focus:border-blue-500 border ${
+                    className={`w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl text-base sm:text-xs focus:outline-none focus:border-blue-500 border ${
                       isDark
                         ? 'bg-[#001E3D] border-[#0284C7]/30 text-white placeholder:text-slate-400'
                         : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
@@ -338,14 +365,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   Email Profesional *
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                  <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="email"
                     required
                     placeholder="nombre@tuempresa.es"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className={`w-full pl-9 pr-3 py-2 rounded-xl text-xs focus:outline-none focus:border-blue-500 border ${
+                    className={`w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl text-base sm:text-xs focus:outline-none focus:border-blue-500 border ${
                       isDark
                         ? 'bg-[#001E3D] border-[#0284C7]/30 text-white placeholder:text-slate-400'
                         : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
@@ -359,13 +386,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   Nombre de tu Negocio / Empresa
                 </label>
                 <div className="relative">
-                  <Building className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                  <Building className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     placeholder="Ej. Restaurante El Sol, Clínica..."
                     value={formData.companyName}
                     onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
-                    className={`w-full pl-9 pr-3 py-2 rounded-xl text-xs focus:outline-none focus:border-blue-500 border ${
+                    className={`w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl text-base sm:text-xs focus:outline-none focus:border-blue-500 border ${
                       isDark
                         ? 'bg-[#001E3D] border-[#0284C7]/30 text-white placeholder:text-slate-400'
                         : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
@@ -383,7 +410,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <select
                   value={formData.sector}
                   onChange={(e) => setFormData({ ...formData, sector: e.target.value })}
-                  className={`w-full px-3 py-2 rounded-xl text-xs focus:outline-none focus:border-blue-500 border ${
+                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-base sm:text-xs focus:outline-none focus:border-blue-500 border ${
                     isDark
                       ? 'bg-[#001E3D] border-[#0284C7]/30 text-slate-200'
                       : 'bg-slate-50 border-slate-300 text-slate-900'
@@ -407,7 +434,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <select
                   value={formData.serviceInterest}
                   onChange={(e) => setFormData({ ...formData, serviceInterest: e.target.value })}
-                  className={`w-full px-3 py-2 rounded-xl text-xs focus:outline-none focus:border-blue-500 border ${
+                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-base sm:text-xs focus:outline-none focus:border-blue-500 border ${
                     isDark
                       ? 'bg-[#001E3D] border-[#0284C7]/30 text-slate-200'
                       : 'bg-slate-50 border-slate-300 text-slate-900'
@@ -432,7 +459,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 placeholder="Cuéntanos brevemente qué te gustaría mejorar o qué problemas tienes actualmente..."
                 value={formData.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                className={`w-full px-3 py-2 rounded-xl text-xs focus:outline-none focus:border-blue-500 border ${
+                className={`w-full px-3 py-2 rounded-xl text-base sm:text-xs focus:outline-none focus:border-blue-500 border ${
                   isDark
                     ? 'bg-[#001E3D] border-[#0284C7]/30 text-white placeholder:text-slate-400'
                     : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
@@ -440,18 +467,18 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               />
             </div>
 
-            <div className="pt-3 flex items-center justify-between">
+            <div className="pt-3 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className={`text-xs transition ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-black'}`}
+                className={`min-h-[44px] px-3 text-xs transition cursor-pointer ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-black'}`}
               >
                 ← Volver a horarios
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-semibold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-emerald-500/25 transition cursor-pointer disabled:opacity-50"
+                className="min-h-[48px] px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 transition cursor-pointer disabled:opacity-50"
               >
                 {loading ? 'Confirmando...' : 'Confirmar Reserva de Diagnóstico →'}
               </button>
